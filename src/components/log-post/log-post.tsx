@@ -34,7 +34,7 @@ const SectionHeading: React.FC<{ n: number | null; title: string }> = ({ n, titl
 
 const Section: React.FC<{ section: TSection; n: number | null }> = ({ section, n }) => (
   <section id={section._key}>
-    <SectionHeading n={n} title={section.title} />
+    {section.title && <SectionHeading n={n} title={section.title} />}
     {section.intro && (
       <p className="body2 px-4 opacity-90" style={{ marginTop: n !== null ? L(1) : 0 }}>
         {section.intro}
@@ -144,9 +144,10 @@ export const LogPost: React.FC<{ log: TLog }> = ({ log }) => {
     <article className={POST_ROOT_CLASS}>
       <Header log={log} lede={lede} />
       {(log.sections ?? []).map((s) => {
-        const num = s.subsection ? null : ++n
+        // untitled sections (e.g. documentation right under the header) have no heading or number
+        const num = s.subsection || !s.title ? null : ++n
         return (
-          <div key={s._key} style={{ marginTop: L(s.subsection ? 1 : 2) }}>
+          <div key={s._key} style={{ marginTop: L(s.subsection || !s.title ? 1 : 2) }}>
             <Section section={s} n={num} />
           </div>
         )

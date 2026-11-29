@@ -109,20 +109,3 @@ body {
   background-position: left bottom;
 }
 
-/* Media boxes rounded to whole ruled lines (see SnapBox in components/log-post/grid.tsx) */
-.snap-wrap {
-  container-type: inline-size;
-}
-.snap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: var(--r);
-  max-height: var(--snap-max);
-}
-@supports (height: round(1px, 1px)) {
-  .snap {
-    aspect-ratio: auto;
-    max-height: none;
-    height: clamp(var(--L), round(calc(100cqw / var(--r)), var(--L)), var(--snap-max));
-  }
-}

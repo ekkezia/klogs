@@ -1,6 +1,7 @@
 import React from "react"
 import { TAsset, TMediaItem, TMediaLayout } from "@/types/log-sections"
 import { L, Row, SnapBox } from "./grid"
+import { Carousel } from "./carousel"
 
 // Sanity image URL, resized for the web — GIFs are passed through untouched so they keep animating.
 export const imgSrc = (a?: TAsset | null, w = 1600) => {
@@ -95,6 +96,24 @@ export const MediaBlock: React.FC<{ layout?: TMediaLayout; items: TMediaItem[]; 
         </div>
         <Caption text={caption} />
       </figure>
+    )
+  }
+
+  // Large media in one row that scrolls sideways (keeps long documentation from stretching the page).
+  // Each item keeps its aspect ratio at a fixed line height: 9 lines on phones, 13 from sm up.
+  if (layout === "carousel") {
+    const captions = items.some((it) => it.caption)
+    return (
+      <Carousel caption={caption} count={items.length}>
+        {items.map((it) => (
+          <div key={it._key} className="shrink-0 snap-start">
+            <div className="h-[calc(var(--L)*9)] sm:h-[calc(var(--L)*13)]" style={{ aspectRatio: ratioOf(it) }}>
+              <MediaItem item={it} />
+            </div>
+            {captions && <Caption text={it.caption ?? "\u00a0"} inset={false} />}
+          </div>
+        ))}
+      </Carousel>
     )
   }
 

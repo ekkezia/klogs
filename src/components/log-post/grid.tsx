@@ -37,20 +37,4 @@ export const pad = (n: number) => String(n).padStart(2, "0")
  */
 export const BLEED = "-mx-px"
 
-/**
- * A media box that keeps the media's aspect ratio (nothing is cropped) but rounds its height to
- * whole ruled lines, so everything after it stays on the grid. Pure CSS: container query width
- * + round(); browsers without round() fall back to the exact aspect ratio.
- */
-export const SnapBox: React.FC<{ ratio: number; maxLines?: number; className?: string; children: React.ReactNode }> = ({
-  ratio,
-  maxLines = 20,
-  className,
-  children,
-}) => (
-  <div className="snap-wrap">
-    <div className={twMerge("snap", className)} style={{ "--r": ratio || 1, "--snap-max": L(maxLines) } as React.CSSProperties}>
-      {children}
-    </div>
-  </div>
-)
+export { SnapBox } from "./snap-box"

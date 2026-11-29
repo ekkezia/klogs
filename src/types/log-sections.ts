@@ -20,7 +20,7 @@ export type TMediaItem =
   | { _key: string; _type: "videoLink"; url: string; caption?: string | null }
   | { _key: string; _type: "videoFile"; fileUrl: string; caption?: string | null; poster?: TAsset | null }
 
-export type TMediaLayout = "full" | "grid2" | "grid3" | "strip" | "stack"
+export type TMediaLayout = "full" | "grid2" | "grid3" | "strip" | "stack" | "carousel"
 
 export type TBlock =
   | { _key: string; _type: "textBlock"; content: TPortableText }
