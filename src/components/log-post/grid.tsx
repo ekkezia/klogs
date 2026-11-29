@@ -9,32 +9,31 @@ export const POST_ROOT_CLASS = "[--L:var(--h-line2)] sm:[--L:var(--h-line2-sm)]"
 export const L = (n: number) => `calc(var(--L) * ${n})`
 
 /**
- * A bordered box whose horizontal borders land exactly on ruled lines.
- * Top border is pulled up 1px onto the line above; children should be whole-line rows
- * that each draw their own border-b.
+ * A group of whole-line rows. No horizontal borders: solid rules drawn by the page don't land
+ * exactly on the background's dashed lines in every browser/zoom, so structure comes from the
+ * ruled lines themselves plus highlighted (background-filled) rows — see HL.
  */
 export const RuledBox: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
-  <div className={twMerge("-mt-px border-x border-t border-primary", className)} {...props} />
+  <div className={className} {...props} />
 )
+
+/** Background for highlighted lines (section headings, table labels, card/insight titles). */
+export const HL = "bg-secondary"
 
 /** One line of vertical space. */
 export const Gap: React.FC<{ lines?: number }> = ({ lines = 1 }) => <div aria-hidden style={{ height: L(lines) }} />
 
-/** A row exactly n lines tall, with a bottom border on the line. */
+/** A row exactly n lines tall. */
 export const Row: React.FC<React.HTMLAttributes<HTMLDivElement> & { lines?: number }> = ({
   lines = 1,
   className,
   style,
   ...props
-}) => <div className={twMerge("flex items-center border-b border-primary", className)} style={{ height: L(lines), ...style }} {...props} />
+}) => <div className={twMerge("flex items-center", className)} style={{ height: L(lines), ...style }} {...props} />
 
 export const pad = (n: number) => String(n).padStart(2, "0")
 
-/**
- * Full-bleed wrapper for anything with solid borders: stretches edge to edge of the content
- * column, 1px past each side so the box's own side borders sit under the sidebars' borders
- * instead of doubling them.
- */
-export const BLEED = "-mx-px"
+/** Inset for row-based blocks: with the cells' own px-3 their text lines up with paragraphs (px-4). */
+export const BLEED = "px-1"
 
 export { SnapBox } from "./snap-box"

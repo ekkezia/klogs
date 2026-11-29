@@ -1,6 +1,6 @@
 import React from "react"
 import { Highlight, themes } from "prism-react-renderer"
-import { BLEED, L, RuledBox, Row } from "./grid"
+import { L, RuledBox, Row } from "./grid"
 
 // "3-7, 12" → Set {3,4,5,6,7,12}
 const parseLines = (spec?: string | null) => {
@@ -34,7 +34,7 @@ export const CodeBlock: React.FC<{
   const rules = Math.min(12, Math.max(2, Math.ceil(lines / 2)))
 
   return (
-    <figure className={BLEED}>
+    <figure className="px-4">
       <RuledBox className="bg-[#1f1d24]">
         <Row className="justify-between gap-4 px-3">
           <span className="body3 truncate font-bold !text-tertiary">{filename ?? "snippet"}</span>
@@ -43,7 +43,7 @@ export const CodeBlock: React.FC<{
         <Highlight theme={themes.oneDark} code={code.replace(/\n$/, "")} language={grammar}>
           {({ tokens, getLineProps, getTokenProps }) => (
             <pre
-              className="overflow-auto border-b border-primary py-0 text-[13px] sm:text-[15px]"
+              className="overflow-auto py-0 text-[13px] sm:text-[15px]"
               style={{ height: L(rules), lineHeight: L(0.5), fontFamily: "var(--font-monoton), monospace", background: "transparent" }}
               tabIndex={0}
               aria-label={`${filename ?? "code"} (scrollable)`}
@@ -72,7 +72,7 @@ export const CodeBlock: React.FC<{
         </Highlight>
       </RuledBox>
       {caption && (
-        <p className="body4 truncate px-4 uppercase tracking-wide !text-primary" style={{ height: L(1), lineHeight: L(1) }}>
+        <p className="body4 truncate uppercase tracking-wide !text-primary" style={{ height: L(1), lineHeight: L(1) }}>
           {caption}
         </p>
       )}

@@ -99,19 +99,12 @@ export const MediaBlock: React.FC<{ layout?: TMediaLayout; items: TMediaItem[]; 
     )
   }
 
-  // Large media in one row that scrolls sideways (keeps long documentation from stretching the page).
-  // Each item keeps its aspect ratio at a fixed line height: 9 lines on phones, 13 from sm up.
+  // One item at a time at full width; arrows under the media step through them.
   if (layout === "carousel") {
-    const captions = items.some((it) => it.caption)
     return (
-      <Carousel caption={caption} count={items.length}>
+      <Carousel ratio={ratioOf(items[0])} caption={caption} captions={items.map((it) => it.caption)}>
         {items.map((it) => (
-          <div key={it._key} className="shrink-0 snap-start">
-            <div className="h-[calc(var(--L)*9)] sm:h-[calc(var(--L)*13)]" style={{ aspectRatio: ratioOf(it) }}>
-              <MediaItem item={it} />
-            </div>
-            {captions && <Caption text={it.caption ?? "\u00a0"} inset={false} />}
-          </div>
+          <MediaItem key={it._key} item={it} />
         ))}
       </Carousel>
     )

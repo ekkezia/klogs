@@ -3,23 +3,22 @@ import Link from "next/link"
 import { TLog } from "@/types/log-types"
 import { TSection } from "@/types/log-sections"
 import { Block, Credits, FactsRows } from "./blocks"
-import { BLEED, Gap, L, POST_ROOT_CLASS, Row, RuledBox, SnapBox, pad } from "./grid"
+import { BLEED, Gap, HL, L, POST_ROOT_CLASS, Row, RuledBox, pad } from "./grid"
 import { FactValue } from "./fact-value"
-import { imgSrc } from "./media"
 
 // ---------- section heading ----------
-// Main section: 2-line row (number cell + h4 title).  Subsection: 1-line bold row.
+// Main section: 2-line row — plain number cell, then the title on a primary-colour band.
+// Subsection: 1-line bold row.
 const SectionHeading: React.FC<{ n: number | null; title: string }> = ({ n, title }) =>
   n !== null ? (
-    <div className={BLEED}>
-      <RuledBox className="border-x-0">
+    <div>
+      <RuledBox>
         {/* min 2 lines; long titles wrap onto more 2-line rows instead of being cut off */}
         <Row lines={2} className="items-stretch gap-0" style={{ height: "auto", minHeight: L(2) }}>
           <span className="body1 flex shrink-0 items-center justify-center self-stretch border-r border-primary !text-primary" style={{ width: L(2) }}>
             {pad(n)}
           </span>
-          {/* -1px bottom margin cancels the row's 1px border so wrapped titles stay on 2-line steps */}
-          <h2 className="h4 px-4" style={{ lineHeight: L(2), marginBottom: -1 }}>
+          <h2 className="h4 flex-1 bg-primary px-4 !text-tertiary" style={{ lineHeight: L(2) }}>
             {title}
           </h2>
         </Row>
@@ -71,12 +70,12 @@ const Header: React.FC<{ log: TLog; lede: string }> = ({ log, lede }) => {
       {facts.length > 0 && (
         <div className={BLEED}>
           <RuledBox
-            className="grid grid-cols-2 border-r-0 sm:[grid-template-columns:var(--fact-cols)]"
+            className="grid grid-cols-2 sm:[grid-template-columns:var(--fact-cols)]"
             style={{ "--fact-cols": `repeat(${facts.length}, minmax(0, auto))` } as React.CSSProperties}
           >
             {facts.map((f) => (
-              <div key={f._key ?? f.label} className="min-w-0 border-b border-r border-primary" style={{ height: L(2) }}>
-                <p className="body4 truncate px-3 uppercase tracking-wide !text-primary" style={{ lineHeight: L(1) }}>
+              <div key={f._key ?? f.label} className="min-w-0" style={{ height: L(2) }}>
+                <p className={`body4 truncate px-3 uppercase tracking-wide !text-primary ${HL}`} style={{ lineHeight: L(1) }}>
                   {f.label}
                 </p>
                 <p className="body3 truncate px-3 font-bold" style={{ lineHeight: L(1) }}>
@@ -113,18 +112,6 @@ const Header: React.FC<{ log: TLog; lede: string }> = ({ log, lede }) => {
         </div>
       )}
 
-      {/* Hero */}
-      {log.image?.asset?.url && (
-        <>
-          <Gap />
-          <div className="px-4">
-            <SnapBox ratio={log.image.asset.dims?.aspectRatio ?? 16 / 9} maxLines={16}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={imgSrc({ url: log.image.asset.url }, 2400)} alt={log.title} className="h-full w-full object-contain" />
-            </SnapBox>
-          </div>
-        </>
-      )}
     </header>
   )
 }

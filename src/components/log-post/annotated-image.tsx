@@ -3,7 +3,7 @@
 import React, { useState } from "react"
 import { TAsset } from "@/types/log-sections"
 import { imgSrc } from "./media"
-import { L, Row, RuledBox } from "./grid"
+import { HL, L, Row, RuledBox } from "./grid"
 
 type Pin = { _key: string; x: number; y: number; title: string; note?: string | null; zoom?: number | null }
 
@@ -42,8 +42,8 @@ export const AnnotatedImage: React.FC<{ image: TAsset; pins: Pin[]; caption?: st
         </div>
       </div>
 
-      {/* Zoom lens + notes: bordered, so they run to the edge of the column */}
-      <div className="-mx-px lg:ml-0">
+      {/* Zoom lens + notes */}
+      <div className="px-4 lg:pl-0">
         {pin && (
           <div
             className="mb-[var(--L)] border border-primary bg-no-repeat"
@@ -61,16 +61,16 @@ export const AnnotatedImage: React.FC<{ image: TAsset; pins: Pin[]; caption?: st
             <div
               key={p._key}
               onMouseEnter={() => setActive(i)}
-              className={`cursor-default duration-300 ${active === i ? "bg-secondary" : ""}`}
+              className={`cursor-default duration-300 ${active === i ? HL : ""}`}
             >
               <Row className="gap-0">
-                <span className="body3 flex h-full shrink-0 items-center justify-center border-r border-primary font-bold" style={{ width: L(1) }}>
+                <span className="body3 shrink-0 pl-2 font-bold !text-primary" style={{ width: L(1.2) }}>
                   {i + 1}
                 </span>
-                <span className="body3 truncate px-3 font-bold">{p.title}</span>
+                <span className="body3 truncate font-bold">{p.title}</span>
               </Row>
               {p.note && active === i && (
-                <Row lines={2} className="items-start px-3">
+                <Row lines={2} className="items-start" style={{ paddingLeft: L(1) }}>
                   <p className="body3 line-clamp-2 opacity-80" style={{ lineHeight: L(1) }}>
                     {p.note}
                   </p>
