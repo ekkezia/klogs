@@ -2,7 +2,8 @@ import React from "react"
 import dynamic from "next/dynamic"
 import { PortableText, PortableTextReactComponents } from "next-sanity"
 import { TBlock, TCredit, TFact } from "@/types/log-sections"
-import { L, Row, RuledBox, pad } from "./grid"
+import { BLEED, L, Row, RuledBox, pad } from "./grid"
+import { FactValue } from "./fact-value"
 import { MediaBlock, imgSrc } from "./media"
 import { CodeBlock } from "./code-block"
 import { AnnotatedImage } from "./annotated-image"
@@ -40,14 +41,16 @@ export const TextBlock: React.FC<{ value: any[] }> = ({ value }) => (
 
 // ---------- facts (label / value rows) ----------
 export const FactsRows: React.FC<{ items: TFact[] }> = ({ items }) => (
-  <div className="px-4">
+  <div className={BLEED}>
     <RuledBox>
       {items.map((f) => (
         <Row key={f._key ?? f.label} className="gap-0">
           <span className="body4 flex h-full w-1/3 shrink-0 items-center border-r border-primary px-3 uppercase tracking-wide !text-primary sm:w-1/4">
             {f.label}
           </span>
-          <span className="body3 truncate px-3">{f.value}</span>
+          <span className="body3 truncate px-3">
+            <FactValue fact={f} />
+          </span>
         </Row>
       ))}
     </RuledBox>
@@ -73,63 +76,71 @@ const Quotes: React.FC<{ quotes: { _key: string; text: string; source?: string |
 )
 
 // ---------- numbered insights ----------
+// One ruled table, edge to edge: cells share borders (each cell draws its right edge, each row its bottom).
 const Insights: React.FC<{ items: { _key: string; title: string; text?: string | null }[] }> = ({ items }) => (
-  <div className="grid grid-cols-1 gap-x-4 px-4 sm:grid-cols-2 lg:grid-cols-3">
+  <div className={BLEED}>
+  <RuledBox className="grid grid-cols-1 border-r-0 sm:grid-cols-2 lg:grid-cols-3">
     {items.map((it, i) => (
-      <RuledBox key={it._key} style={{ marginBottom: L(1) }}>
+      <div key={it._key} className="min-w-0 border-r border-primary">
         <Row className="gap-0">
           <span className="body3 flex h-full shrink-0 items-center justify-center border-r border-primary font-bold !text-primary" style={{ width: L(1.5) }}>
             {pad(i + 1)}
           </span>
           <span className="body3 truncate px-3 font-bold">{it.title}</span>
         </Row>
-        {it.text && (
-          <Row lines={2} className="items-start px-3">
-            <p className="body3 line-clamp-2 opacity-80" style={{ lineHeight: L(1) }}>
-              {it.text}
-            </p>
-          </Row>
-        )}
-      </RuledBox>
+        <Row lines={2} className="items-start px-3">
+          <p className="body3 line-clamp-2 opacity-80" style={{ lineHeight: L(1) }}>
+            {it.text}
+          </p>
+        </Row>
+      </div>
     ))}
+  </RuledBox>
   </div>
 )
 
 // ---------- cards (people / props / characters) ----------
 const Cards: React.FC<{ columns?: number; items: Extract<TBlock, { _type: "cardsBlock" }>["items"] }> = ({ columns = 3, items }) => {
   const cols = columns === 2 ? "sm:grid-cols-2" : columns === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3"
+  // every card gets the same rows, so cells in a row line up and share borders
+  const anyImage = items.some((c) => c.image?.url)
+  const anyLink = items.some((c) => c.url)
   return (
-    <div className={`grid grid-cols-1 gap-x-4 px-4 ${cols}`}>
+    <div className={BLEED}>
+    <RuledBox className={`grid grid-cols-1 border-r-0 ${cols}`}>
       {items.map((c) => (
-        <article key={c._key} style={{ marginBottom: L(1) }}>
-          {c.image?.url && (
-            <div style={{ height: L(7) }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={imgSrc(c.image, 900)} alt={c.title} loading="lazy" className="h-full w-full object-cover" />
+        <article key={c._key} className="min-w-0 border-r border-primary">
+          {anyImage && (
+            <div className="border-b border-primary" style={{ height: L(7) }}>
+              {c.image?.url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imgSrc(c.image, 900)} alt={c.title} loading="lazy" className="h-full w-full object-contain" />
+              )}
             </div>
           )}
-          <RuledBox>
+          <div>
             <Row className="gap-2 px-3">
               <span className="body3 truncate font-bold">{c.title}</span>
               {c.subtitle && <span className="body4 shrink-0 uppercase tracking-wide !text-primary">{c.subtitle}</span>}
             </Row>
-            {c.text && (
-              <Row lines={2} className="items-start px-3">
-                <p className="body3 line-clamp-2 opacity-80" style={{ lineHeight: L(1) }}>
-                  {c.text}
-                </p>
-              </Row>
-            )}
-            {c.url && (
+            <Row lines={2} className="items-start px-3">
+              <p className="body3 line-clamp-2 opacity-80" style={{ lineHeight: L(1) }}>
+                {c.text}
+              </p>
+            </Row>
+            {anyLink && (
               <Row className="px-3">
-                <a href={c.url} target="_blank" rel="noreferrer" className="body4 uppercase tracking-wide !text-primary hover:underline">
-                  {c.linkLabel ?? "link"} ↗
-                </a>
+                {c.url && (
+                  <a href={c.url} target="_blank" rel="noreferrer" className="body4 uppercase tracking-wide !text-primary hover:underline">
+                    {c.linkLabel ?? "link"} ↗
+                  </a>
+                )}
               </Row>
             )}
-          </RuledBox>
+          </div>
         </article>
       ))}
+    </RuledBox>
     </div>
   )
 }
@@ -167,12 +178,12 @@ const Palette: React.FC<{ colors: { _key: string; hex: string; name?: string | n
 
 // ---------- embed ----------
 const Embed: React.FC<{ url: string; caption?: string | null }> = ({ url, caption }) => (
-  <figure className="px-4">
-    <div className="border border-primary" style={{ height: L(16) }}>
+  <figure>
+    <div className={`${BLEED} border border-primary`} style={{ height: L(16) }}>
       <iframe src={url} title={caption ?? url} className="h-full w-full" loading="lazy" />
     </div>
     <p className="body4 truncate uppercase tracking-wide !text-primary" style={{ height: L(1), lineHeight: L(1) }}>
-      {caption ?? url}{" "}
+      <span className="px-4">{caption ?? url}</span>{" "}
       <a href={url} target="_blank" rel="noreferrer" className="hover:underline">
         open ↗
       </a>
@@ -216,7 +227,7 @@ export const Block: React.FC<{ block: TBlock }> = ({ block }) => {
 
 // ---------- credits ----------
 export const Credits: React.FC<{ items: TCredit[] }> = ({ items }) => (
-  <div className="px-4">
+  <div className={BLEED}>
     <RuledBox>
       {items.map((c) => (
         <Row key={c._key ?? c.name} className="gap-0">

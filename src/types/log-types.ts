@@ -30,6 +30,7 @@ const LogImageSchema = z.object({
   asset: z.object({
     _id: z.string().nullable(),
     url: z.string().nullable(),
+    dims: z.object({ width: z.number(), height: z.number(), aspectRatio: z.number() }).nullable().optional(),
   }),
 })
 
@@ -85,7 +86,8 @@ export const sanityQueryConfig = (
     image {
       asset->{
         _id,
-        url
+        url,
+        "dims": metadata.dimensions
       }
     },    
     projectUrl,

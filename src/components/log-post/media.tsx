@@ -1,6 +1,6 @@
 import React from "react"
 import { TAsset, TMediaItem, TMediaLayout } from "@/types/log-sections"
-import { L, Row } from "./grid"
+import { L, Row, SnapBox } from "./grid"
 
 // Sanity image URL, resized for the web — GIFs are passed through untouched so they keep animating.
 export const imgSrc = (a?: TAsset | null, w = 1600) => {
@@ -64,8 +64,13 @@ const Caption: React.FC<{ text?: string | null; inset?: boolean }> = ({ text, in
     </p>
   ) : null
 
-// Heights in ruled lines for each layout
-const H = { full: 14, grid2: 9, grid3: 7, strip: 5 }
+// Strip height in ruled lines. Every other layout keeps each item's own aspect ratio (never cropped),
+// with the height rounded to whole lines by SnapBox; MAX caps very tall (portrait) items.
+const H = { strip: 5 }
+const MAX = { full: 20, grid2: 16, grid3: 12 }
+
+/** Aspect ratio for an item's box: images use their real size, videos are 16:9. */
+const ratioOf = (it: TMediaItem) => (it._type === "image" && it.dims?.aspectRatio ? it.dims.aspectRatio : 16 / 9)
 
 export const MediaBlock: React.FC<{ layout?: TMediaLayout; items: TMediaItem[]; caption?: string | null }> = ({
   layout = "full",
@@ -80,10 +85,10 @@ export const MediaBlock: React.FC<{ layout?: TMediaLayout; items: TMediaItem[]; 
       <figure>
         <div className={`grid gap-x-4 px-4 ${layout === "grid2" ? "grid-cols-1" : ""} ${cols}`} style={{ rowGap: L(1) }}>
           {items.map((it) => (
-            <div key={it._key}>
-              <div className="overflow-hidden" style={{ height: L(H[layout]) }}>
-                <MediaItem item={it} fit="cover" />
-              </div>
+            <div key={it._key} className="min-w-0">
+              <SnapBox ratio={ratioOf(it)} maxLines={MAX[layout]}>
+                <MediaItem item={it} />
+              </SnapBox>
               <Caption text={it.caption} inset={false} />
             </div>
           ))}
@@ -111,17 +116,21 @@ export const MediaBlock: React.FC<{ layout?: TMediaLayout; items: TMediaItem[]; 
     )
   }
 
-  // full + stack: one item per box, each 14 lines tall
+  // full + stack: one item per box, full width at its own aspect ratio
   return (
     <figure>
+      <div className="flex flex-col" style={{ rowGap: L(1) }}>
       {items.map((it) => (
         <div key={it._key}>
-          <div className="px-4" style={{ height: L(H.full) }}>
-            <MediaItem item={it} />
+          <div className="px-4">
+            <SnapBox ratio={ratioOf(it)} maxLines={MAX.full}>
+              <MediaItem item={it} />
+            </SnapBox>
           </div>
           <Caption text={it.caption} />
         </div>
       ))}
+      </div>
       <Caption text={caption} />
     </figure>
   )

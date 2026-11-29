@@ -97,14 +97,32 @@ body {
   --lines-gap: 2px;
 }
 .lines-background {
-  /* horizontal dash pattern… */
+  overflow: hidden;
+}
+/* One block per row, laid out like the content itself, so the lines can never drift from it
+   (a single repeating background/mask gets rounded per tile at fractional zoom and drifts). */
+.lines-row {
+  height: var(--lines-h);
   background-image: linear-gradient(to right, var(--primary-default) var(--lines-dash), transparent var(--lines-dash));
-  background-size: calc(var(--lines-dash) + var(--lines-gap)) 100%;
-  /* …only visible on the last hairline of every row */
-  -webkit-mask-image: linear-gradient(to bottom, transparent calc(100% - var(--lines-hair)), #000 calc(100% - var(--lines-hair)));
-  mask-image: linear-gradient(to bottom, transparent calc(100% - var(--lines-hair)), #000 calc(100% - var(--lines-hair)));
-  -webkit-mask-size: 100% var(--lines-h);
-  mask-size: 100% var(--lines-h);
-  -webkit-mask-repeat: repeat-y;
-  mask-repeat: repeat-y;
+  background-size: calc(var(--lines-dash) + var(--lines-gap)) var(--lines-hair);
+  background-repeat: repeat-x;
+  background-position: left bottom;
+}
+
+/* Media boxes rounded to whole ruled lines (see SnapBox in components/log-post/grid.tsx) */
+.snap-wrap {
+  container-type: inline-size;
+}
+.snap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--r);
+  max-height: var(--snap-max);
+}
+@supports (height: round(1px, 1px)) {
+  .snap {
+    aspect-ratio: auto;
+    max-height: none;
+    height: clamp(var(--L), round(calc(100cqw / var(--r)), var(--L)), var(--snap-max));
+  }
 }

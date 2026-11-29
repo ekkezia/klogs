@@ -17,9 +17,9 @@ export const AnnotatedImage: React.FC<{ image: TAsset; pins: Pin[]; caption?: st
   const zoom = pin?.zoom && pin.zoom > 1 ? pin.zoom : 3
 
   return (
-    <figure className="grid grid-cols-1 gap-x-4 px-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" style={{ rowGap: 0 }}>
+    <figure className="grid grid-cols-1 gap-x-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" style={{ rowGap: 0 }}>
       {/* Image + pins — 14 lines tall, image keeps its own aspect ratio */}
-      <div className="flex items-center justify-center" style={{ height: L(14) }}>
+      <div className="flex items-center justify-center px-4 lg:pr-0" style={{ height: L(14) }}>
         <div className="relative max-h-full" style={{ aspectRatio: ratio, width: `min(100%, calc(${L(14)} * ${ratio}))` }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt={image.alt ?? caption ?? ""} className="h-full w-full object-contain" />
@@ -42,8 +42,8 @@ export const AnnotatedImage: React.FC<{ image: TAsset; pins: Pin[]; caption?: st
         </div>
       </div>
 
-      {/* Zoom lens + notes */}
-      <div>
+      {/* Zoom lens + notes: bordered, so they run to the edge of the column */}
+      <div className="-mx-px lg:ml-0">
         {pin && (
           <div
             className="mb-[var(--L)] border border-primary bg-no-repeat"
@@ -81,7 +81,7 @@ export const AnnotatedImage: React.FC<{ image: TAsset; pins: Pin[]; caption?: st
         </RuledBox>
       </div>
       {caption && (
-        <p className="body4 truncate uppercase tracking-wide !text-primary lg:col-span-2" style={{ height: L(1), lineHeight: L(1) }}>
+        <p className="body4 truncate px-4 uppercase tracking-wide !text-primary lg:col-span-2" style={{ height: L(1), lineHeight: L(1) }}>
           {caption}
         </p>
       )}

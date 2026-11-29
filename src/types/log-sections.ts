@@ -10,7 +10,9 @@ export type TAsset = {
   caption?: string | null
 }
 
-export type TFact = { _key?: string; label: string; value: string }
+/** One linked piece of a fact value, e.g. a venue with its event page and a hover note. */
+export type TFactPart = { _key?: string; text: string; url?: string | null; note?: string | null }
+export type TFact = { _key?: string; label: string; value?: string | null; parts?: TFactPart[] | null }
 export type TCredit = { _key?: string; role?: string; name: string; url?: string | null }
 
 export type TMediaItem =
