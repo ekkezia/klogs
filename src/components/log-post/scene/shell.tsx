@@ -123,6 +123,8 @@ const Shell: React.FC<SceneBlockProps & { entry: SceneEntry }> = ({ entry, varia
   const toolbarViews = viewpoints.filter((v) => !v.hotspot)
   const Overlay = mod?.Overlay
   const [rows, rowsSm] = entry.lines ?? [14, 16]
+  // Editors can override it; readers otherwise see the generic block name.
+  const heading = title?.trim() || "Installation Simulation"
 
   return (
     <figure
@@ -131,9 +133,9 @@ const Shell: React.FC<SceneBlockProps & { entry: SceneEntry }> = ({ entry, varia
       data-mode={initial.mode}
       data-theme={entry.modes.find((m) => m.id === initial.mode)?.theme}
       style={{ "--sc-rows": rows, "--sc-rows-sm": rowsSm } as React.CSSProperties}
-      aria-label={title ?? entry.label}
+      aria-label={heading}
     >
-      {title && <p className={`${s.line} ${s.title} body3`}>{title}</p>}
+      <p className={`${s.line} ${s.title} body3`}>{heading}</p>
 
       <div className={s.ctrls}>
         {entry.modes.length > 1 && (

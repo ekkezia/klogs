@@ -64,8 +64,6 @@ export type TBlock =
       title?: string | null
       caption?: string | null
     }
-  | { _key: string; _type: "compareBlock"; before?: TCompareImage | null; after?: TCompareImage | null; caption?: string | null }
-  | { _key: string; _type: "stepsBlock"; steps: TStep[]; caption?: string | null }
 
 export type TModelHotspot = {
   _key: string
@@ -76,8 +74,6 @@ export type TModelHotspot = {
   normal?: string | null
 }
 export type TModelView = { _key: string; label: string; cameraOrbit: string; cameraTarget?: string | null }
-export type TCompareImage = TAsset & { label?: string | null }
-export type TStep = { _key: string; title: string; text?: string | null; image?: TAsset | null }
 
 export type TSection = {
   _key: string
@@ -115,8 +111,6 @@ export const LOG_POST_FIELDS = `
         },
         _type == "cardsBlock" => {..., items[]{..., "image": image${asset}}},
         _type == "annotatedImageBlock" => {..., "image": image${asset}},
-        _type == "modelBlock" => {..., "fileUrl": file.asset->url, "poster": poster${asset}},
-        _type == "compareBlock" => {..., "before": before${asset}, "after": after${asset}},
-        _type == "stepsBlock" => {..., steps[]{..., "image": image${asset}}}
+        _type == "modelBlock" => {..., "fileUrl": file.asset->url, "poster": poster${asset}}
       }
     }`

@@ -7,10 +7,15 @@ const parseLines = (spec?: string | null) => {
   const out = new Set<number>()
   for (const part of (spec ?? "").split(",")) {
     const [a, b] = part.trim().split("-").map((n) => parseInt(n, 10))
-    if (!Number.isNaN(a)) for (let i = a; i <= (Number.isNaN(b) ? a : b); i++) out.add(i)
+    // single number → b is undefined (not NaN), so check with isFinite
+    const end = Number.isFinite(b) ? b : a
+    if (Number.isFinite(a)) for (let i = a; i <= end; i++) out.add(i)
   }
   return out
 }
+
+// Prism grammars bundled with prism-react-renderer: Arduino sketches are C++.
+const GRAMMAR: Record<string, string> = { arduino: "cpp", ino: "cpp", "c++": "cpp", cc: "cpp", h: "c", hpp: "cpp", cs: "clike", csharp: "clike", glsl: "c", shell: "bash", sh: "bash" }
 
 // Code lines are half a ruled line tall (two code lines per rule), and the panel is a
 // whole number of rules tall, so it still sits on the grid. Long code scrolls inside.
@@ -22,6 +27,7 @@ export const CodeBlock: React.FC<{
   highlightLines?: string | null
 }> = ({ code, filename, language, caption, highlightLines }) => {
   const lang = (language ?? "text").toLowerCase()
+  const grammar = GRAMMAR[lang] ?? lang
   const hl = parseLines(highlightLines)
   const lines = code.replace(/\n$/, "").split("\n").length
   // up to 12 rules (24 code lines) before it scrolls
@@ -34,7 +40,7 @@ export const CodeBlock: React.FC<{
           <span className="body3 truncate font-bold !text-tertiary">{filename ?? "snippet"}</span>
           <span className="body4 shrink-0 border border-primary px-2 py-[2px] uppercase !text-secondary">{lang}</span>
         </Row>
-        <Highlight theme={themes.oneDark} code={code.replace(/\n$/, "")} language={lang}>
+        <Highlight theme={themes.oneDark} code={code.replace(/\n$/, "")} language={grammar}>
           {({ tokens, getLineProps, getTokenProps }) => (
             <pre
               className="overflow-auto border-b border-primary py-0 text-[13px] sm:text-[15px]"
@@ -42,6 +48,8 @@ export const CodeBlock: React.FC<{
               tabIndex={0}
               aria-label={`${filename ?? "code"} (scrollable)`}
             >
+              {/* w-max + min-w-full: every line spans the full scroll width, so highlighted rows stay highlighted when scrolled sideways */}
+              <div className="w-max min-w-full">
               {tokens.map((line, i) => {
                 const { key: _k, ...lineProps } = getLineProps({ line }) as any
                 return (
@@ -58,6 +66,7 @@ export const CodeBlock: React.FC<{
                   </div>
                 )
               })}
+              </div>
             </pre>
           )}
         </Highlight>
