@@ -1,7 +1,7 @@
 import React from "react"
 import { PortableText, PortableTextReactComponents } from "next-sanity"
 import { sanityImage } from "@/sanity/image-builder"
-import { NoFotoSim } from "@/components/log-post/no-foto-sim"
+import { SceneBlock } from "@/components/log-post/scene"
 
 export type TArticleBlock = Array<
   | {
@@ -25,12 +25,13 @@ export type TArticleBlock = Array<
 
 const serializer: Partial<PortableTextReactComponents> = {
   types: {
-    // native NO FOTO installation study (three.js, client-only); -mx-4 cancels the wrapper's px-4
-    noFotoSim: ({ value }) => (
-      <div className="-mx-4 [--L:var(--h-line2)] sm:[--L:var(--h-line2-sm)]">
-        <NoFotoSim title={value?.title} config={value?.config} initialMode={value?.initialMode} />
-      </div>
-    ),
+    // interactive three.js scene from the registry (client-only); -mx-4 cancels the wrapper's px-4
+    sceneBlock: ({ value }) =>
+      value?.scene ? (
+        <div className="-mx-4 [--L:var(--h-line2)] sm:[--L:var(--h-line2-sm)]">
+          <SceneBlock scene={value.scene} variant={value.variant} initialView={value.initialView} title={value.title} caption={value.caption} />
+        </div>
+      ) : null,
 
     image: ({ value }) => {
       const imageUrl = sanityImage(value);

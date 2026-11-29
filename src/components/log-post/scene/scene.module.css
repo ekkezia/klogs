@@ -1,0 +1,278 @@
+/* Generic scene block. Everything that takes vertical space is a whole number of ruled lines (--sc-L);
+   row rules are inset box-shadows so they never add a pixel to the grid.
+   The dark/light theme lives on the block root (data-theme), never on the page. */
+
+.root {
+  --sc-L: var(--L, var(--h-line2));
+  --sc-accent: var(--primary-default);
+  --sc-paper: var(--tertiary-default);
+  --sc-ink: var(--text-primary);
+  --sc-mute: #8a8a85;
+  font-family: var(--font-monoton), ui-monospace, monospace;
+  color: var(--text-primary);
+  position: relative;
+  margin: 0;
+}
+@media (min-width: 640px) {
+  .root {
+    --sc-L: var(--L, var(--h-line2-sm));
+  }
+}
+/* dark = night render: only the stage goes dark; the page around it stays as it is */
+.root[data-theme="dark"] .stage {
+  --sc-paper: #0c0c0b;
+  --sc-ink: #ecebe6;
+  --sc-mute: #9d9c95;
+}
+
+.line {
+  line-height: var(--sc-L);
+  margin: 0;
+}
+.title {
+  font-weight: 700;
+}
+
+/* ---------- controls: every control is one line tall ---------- */
+.ctrls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 0;
+}
+.seg {
+  display: flex;
+  height: var(--sc-L);
+  align-items: stretch;
+}
+.seg button {
+  font: inherit;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--sc-accent);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--sc-accent);
+  white-space: nowrap;
+}
+.seg button + button {
+  margin-left: -1px;
+}
+.seg button:hover:not(:disabled) {
+  background: var(--secondary-default);
+}
+.seg button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--sc-accent);
+  color: var(--tertiary-default);
+}
+.seg button:focus-visible,
+.spot:focus-visible {
+  outline: 2px solid var(--sc-accent);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .seg button {
+    font-size: 10px;
+    padding: 0 7px;
+  }
+}
+
+/* ---------- stage ---------- */
+.stage {
+  background: var(--sc-paper);
+  color: var(--sc-ink);
+}
+.root[data-theme="light"] .stage {
+  box-shadow: inset 0 0 0 1px var(--sc-accent);
+}
+.view {
+  position: relative;
+  height: calc(var(--sc-L) * var(--sc-rows, 14));
+  overflow: hidden;
+  background: #050505;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+@media (min-width: 640px) {
+  .view {
+    height: calc(var(--sc-L) * var(--sc-rows-sm, 16));
+  }
+}
+.view:active {
+  cursor: grabbing;
+}
+.view canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ann {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  font: 12px var(--font-monoton), ui-monospace, monospace;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* in-scene hotspots (positioned by the runtime) */
+.spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: #fff;
+  font: 12px/1 var(--font-monoton), ui-monospace, monospace;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translate(-15px, -15px);
+}
+.spot[data-side="left"] {
+  flex-direction: row-reverse;
+  transform: none;
+}
+.spot i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.35),
+    0 0 12px rgba(0, 0, 0, 0.5);
+  flex: none;
+}
+.spot b {
+  font-weight: 400;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 6px 9px;
+}
+.spot:hover i {
+  background: rgba(255, 255, 255, 0.25);
+}
+.spot[hidden] {
+  display: none;
+}
+.root[data-theme="light"] .spot {
+  color: var(--sc-ink);
+}
+.root[data-theme="light"] .spot i {
+  border-color: var(--sc-accent);
+  box-shadow: none;
+  background: var(--sc-paper);
+}
+.root[data-theme="light"] .spot b {
+  background: var(--sc-paper);
+  box-shadow: inset 0 0 0 1px var(--sc-ink);
+}
+
+.hint {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  line-height: var(--sc-L);
+  color: #bdbdb6;
+  font-size: 12px;
+  pointer-events: none;
+  max-width: 70%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.root[data-theme="light"] .hint {
+  color: var(--sc-mute);
+}
+.status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #bdbdb6;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+/* bottom info bar: exactly one line */
+.info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--sc-L);
+  line-height: var(--sc-L);
+  padding: 0 12px;
+  font-size: 12px;
+  color: #e4e1d8;
+  background: #0c0c0b;
+  box-shadow: inset 0 1px 0 #2a2926;
+  pointer-events: none;
+  display: flex;
+  gap: 18px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.info[hidden] {
+  display: none;
+}
+.info b {
+  color: #fff;
+  font-weight: 700;
+}
+
+.caption {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--primary-default);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.foot {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.foot a {
+  color: var(--sc-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* placeholder while the shell's JS loads: controls line + view */
+.placeholder {
+  height: calc(var(--sc-L) * (var(--sc-rows, 14) + 1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.9);
+  color: #fff;
+  font-size: 12px;
+}
+@media (min-width: 640px) {
+  .placeholder {
+    height: calc(var(--sc-L) * (var(--sc-rows-sm, 16) + 1));
+  }
+}

@@ -6,7 +6,9 @@ import { L, Row, RuledBox, pad } from "./grid"
 import { MediaBlock, imgSrc } from "./media"
 import { CodeBlock } from "./code-block"
 import { AnnotatedImage } from "./annotated-image"
-import { NoFotoSim } from "./no-foto-sim"
+import { SceneBlock } from "./scene"
+import { CompareBlock } from "./compare"
+import { StepsBlock } from "./steps"
 
 const ModelBlock = dynamic(() => import("./model-viewer").then((m) => m.ModelBlock), { ssr: false })
 
@@ -207,8 +209,12 @@ export const Block: React.FC<{ block: TBlock }> = ({ block }) => {
       return block.fileUrl ? <ModelBlock {...block} /> : null
     case "embedBlock":
       return block.url ? <Embed url={block.url} caption={block.caption} /> : null
-    case "noFotoSim":
-      return <NoFotoSim title={block.title} config={block.config} initialMode={block.initialMode} />
+    case "sceneBlock":
+      return block.scene ? <SceneBlock scene={block.scene} variant={block.variant} initialView={block.initialView} title={block.title} caption={block.caption} /> : null
+    case "compareBlock":
+      return block.before?.url && block.after?.url ? <CompareBlock before={block.before} after={block.after} caption={block.caption} /> : null
+    case "stepsBlock":
+      return block.steps?.length ? <StepsBlock steps={block.steps} caption={block.caption} /> : null
     default:
       return null
   }
