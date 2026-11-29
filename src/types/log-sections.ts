@@ -36,7 +36,7 @@ export type TBlock =
     }
   | { _key: string; _type: "chipsBlock"; label?: string | null; items: string[] }
   | { _key: string; _type: "paletteBlock"; colors: { _key: string; hex: string; name?: string | null }[] }
-  | { _key: string; _type: "codeBlock"; filename?: string | null; language?: string | null; code: string; caption?: string | null; highlightLines?: string | null }
+  | { _key: string; _type: "codeBlock"; filename?: string | null; language?: string | null; code: string; caption?: string | null; highlightLines?: string | null; variant?: "code" | "prompt" | null; promptSource?: "verbatim" | "reconstructed" | null }
   | {
       _key: string
       _type: "annotatedImageBlock"

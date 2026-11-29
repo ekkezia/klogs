@@ -19,13 +19,65 @@ const GRAMMAR: Record<string, string> = { arduino: "cpp", ino: "cpp", "c++": "cp
 
 // Code lines are half a ruled line tall (two code lines per rule), and the panel is a
 // whole number of rules tall, so it still sits on the grid. Long code scrolls inside.
-export const CodeBlock: React.FC<{
+type CodeProps = {
   code: string
   filename?: string | null
   language?: string | null
   caption?: string | null
   highlightLines?: string | null
-}> = ({ code, filename, language, caption, highlightLines }) => {
+  variant?: "code" | "prompt" | null
+  promptSource?: "verbatim" | "reconstructed" | null
+}
+
+const Caption: React.FC<{ text?: string | null }> = ({ text }) =>
+  text ? (
+    <p className="body4 truncate uppercase tracking-wide !text-primary" style={{ height: L(1), lineHeight: L(1) }}>
+      {text}
+    </p>
+  ) : null
+
+// AI prompt: same panel and grid as code, but paper-coloured, wrapped text (prompts are prose),
+// a "Prompt" chip, and whether it is verbatim from the repo or reconstructed afterwards.
+const PromptPanel: React.FC<CodeProps> = ({ code, filename, caption, highlightLines, promptSource }) => {
+  const hl = parseLines(highlightLines)
+  const text = code.replace(/\n$/, "")
+  const lineCount = text.split("\n").length
+  const rules = Math.min(12, Math.max(2, Math.ceil(lineCount / 2) + 1))
+  return (
+    <figure className="px-4">
+      <RuledBox className="bg-[#FBF1DC]">
+        <Row className="justify-between gap-4 px-3">
+          <span className="body3 truncate font-bold">{filename ?? "prompt"}</span>
+          <span className="flex shrink-0 items-center gap-2">
+            {promptSource && (
+              <span className="body4 border border-primary px-2 py-[2px] uppercase !text-primary" title={promptSource === "reconstructed" ? "Rebuilt afterwards from the repo, not the original wording" : "Copied from the project's code"}>
+                {promptSource === "reconstructed" ? "reconstructed" : "verbatim"}
+              </span>
+            )}
+            <span className="body4 bg-primary px-2 py-[2px] uppercase !text-tertiary">✦ prompt</span>
+          </span>
+        </Row>
+        <pre
+          className="overflow-auto px-3 py-0 text-[13px] text-text-primary sm:text-[15px]"
+          style={{ height: L(rules), lineHeight: L(0.5), fontFamily: "var(--font-monoton), monospace", background: "transparent" }}
+          tabIndex={0}
+          aria-label={`${filename ?? "prompt"} (scrollable)`}
+        >
+          {text.split("\n").map((line, i) => (
+            <div key={i} className={`whitespace-pre-wrap break-words ${hl.has(i + 1) ? "bg-[#CD2DD822]" : ""}`}>
+              {line || "\u00a0"}
+            </div>
+          ))}
+        </pre>
+      </RuledBox>
+      <Caption text={caption} />
+    </figure>
+  )
+}
+
+export const CodeBlock: React.FC<CodeProps> = (props) => {
+  if (props.variant === "prompt") return <PromptPanel {...props} />
+  const { code, filename, language, caption, highlightLines } = props
   const lang = (language ?? "text").toLowerCase()
   const grammar = GRAMMAR[lang] ?? lang
   const hl = parseLines(highlightLines)
@@ -71,11 +123,7 @@ export const CodeBlock: React.FC<{
           )}
         </Highlight>
       </RuledBox>
-      {caption && (
-        <p className="body4 truncate uppercase tracking-wide !text-primary" style={{ height: L(1), lineHeight: L(1) }}>
-          {caption}
-        </p>
-      )}
+      <Caption text={caption} />
     </figure>
   )
 }
