@@ -17,6 +17,10 @@ export const RuledBox: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ class
   <div className={className} {...props} />
 )
 
+/** Edge-to-edge wrapper for blocks with vertical borders: 1px past each side so the outer
+ *  borders sit under the sidebars' borders instead of doubling them. */
+export const EDGE = "-mx-px"
+
 /** Background for highlighted lines (section headings, table labels, card/insight titles). */
 export const HL = "bg-secondary"
 

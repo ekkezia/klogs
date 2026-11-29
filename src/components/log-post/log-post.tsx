@@ -3,7 +3,7 @@ import Link from "next/link"
 import { TLog } from "@/types/log-types"
 import { TSection } from "@/types/log-sections"
 import { Block, Credits, FactsRows } from "./blocks"
-import { BLEED, Gap, HL, L, POST_ROOT_CLASS, Row, RuledBox, pad } from "./grid"
+import { BLEED, EDGE, Gap, L, POST_ROOT_CLASS, Row, RuledBox, pad } from "./grid"
 import { FactValue } from "./fact-value"
 
 // ---------- section heading ----------
@@ -68,14 +68,14 @@ const Header: React.FC<{ log: TLog; lede: string }> = ({ log, lede }) => {
       {/* Facts as columns (like Year / Duration / Type) — 2 lines tall */}
       {/* Columns size to their content on wider screens so long values (linked venues) aren't cut off */}
       {facts.length > 0 && (
-        <div className={BLEED}>
+        <div className={EDGE}>
           <RuledBox
-            className="grid grid-cols-2 sm:[grid-template-columns:var(--fact-cols)]"
+            className="grid grid-cols-2 border-l border-primary sm:[grid-template-columns:var(--fact-cols)]"
             style={{ "--fact-cols": `repeat(${facts.length}, minmax(0, auto))` } as React.CSSProperties}
           >
             {facts.map((f) => (
-              <div key={f._key ?? f.label} className="min-w-0" style={{ height: L(2) }}>
-                <p className={`body4 truncate px-3 uppercase tracking-wide !text-primary ${HL}`} style={{ lineHeight: L(1) }}>
+              <div key={f._key ?? f.label} className="min-w-0 border-r border-primary" style={{ height: L(2) }}>
+                <p className="body4 truncate px-3 uppercase tracking-wide !text-primary" style={{ lineHeight: L(1) }}>
                   {f.label}
                 </p>
                 <p className="body3 truncate px-3 font-bold" style={{ lineHeight: L(1) }}>

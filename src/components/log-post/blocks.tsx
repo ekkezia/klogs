@@ -2,7 +2,7 @@ import React from "react"
 import dynamic from "next/dynamic"
 import { PortableText, PortableTextReactComponents } from "next-sanity"
 import { TBlock, TCredit, TFact } from "@/types/log-sections"
-import { BLEED, HL, L, Row, RuledBox, pad } from "./grid"
+import { BLEED, EDGE, HL, L, Row, RuledBox, pad } from "./grid"
 import { FactValue } from "./fact-value"
 import { MediaBlock, imgSrc } from "./media"
 import { CodeBlock } from "./code-block"
@@ -76,14 +76,16 @@ const Quotes: React.FC<{ quotes: { _key: string; text: string; source?: string |
 )
 
 // ---------- numbered insights ----------
-// Grid of whole-line cells; numbers are highlighted instead of boxed.
+// Grid of whole-line cells, edge to edge, with a border on each side of every cell.
 const Insights: React.FC<{ items: { _key: string; title: string; text?: string | null }[] }> = ({ items }) => (
-  <div className={BLEED}>
-  <RuledBox className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+  <div className={EDGE}>
+  <RuledBox className="grid grid-cols-1 border-l border-primary sm:grid-cols-2 lg:grid-cols-3">
     {items.map((it, i) => (
-      <div key={it._key} className="min-w-0">
+      <div key={it._key} className="min-w-0 border-r border-primary">
         <Row className={`gap-0 ${HL}`}>
-          <span className="body3 shrink-0 pl-3 font-bold !text-primary">{pad(i + 1)}</span>
+          <span className="body3 flex h-full shrink-0 items-center justify-center border-r border-primary font-bold !text-primary" style={{ width: L(1.5) }}>
+            {pad(i + 1)}
+          </span>
           <span className="body3 truncate px-3 font-bold">{it.title}</span>
         </Row>
         <Row lines={2} className="items-start px-3">
@@ -104,10 +106,10 @@ const Cards: React.FC<{ columns?: number; items: Extract<TBlock, { _type: "cards
   const anyImage = items.some((c) => c.image?.url)
   const anyLink = items.some((c) => c.url)
   return (
-    <div className={BLEED}>
-    <RuledBox className={`grid grid-cols-1 gap-x-6 ${cols}`}>
+    <div className={EDGE}>
+    <RuledBox className={`grid grid-cols-1 border-l border-primary ${cols}`}>
       {items.map((c) => (
-        <article key={c._key} className="min-w-0">
+        <article key={c._key} className="min-w-0 border-r border-primary">
           {anyImage && (
             <div className="px-3" style={{ height: L(7) }}>
               {c.image?.url && (
