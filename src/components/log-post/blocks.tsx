@@ -62,7 +62,7 @@ const Quotes: React.FC<{ quotes: { _key: string; text: string; source?: string |
   <div className="flex flex-col px-4" style={{ gap: L(1) }}>
     {quotes.map((q) => (
       <blockquote key={q._key}>
-        <p className="text-[22px] text-text-primary sm:text-[28px]" style={{ lineHeight: L(1), fontFamily: "var(--font-bricolage-grotesque)" }}>
+        <p className="text-[22px] text-text-primary sm:text-[28px]" style={{ lineHeight: L(1), fontFamily: "var(--font-monoton)" }}>
           “{q.text}”
         </p>
         {q.source && (

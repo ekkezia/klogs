@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Kode_Mono, Syne_Mono } from "next/font/google"
+import { Syne_Mono, Ubuntu_Mono } from "next/font/google"
 import "./globals.css"
 import Layout from "@/components/_ui/Layout"
 import { MouseContextProvider } from "@/contexts/ mouse-context"
@@ -14,12 +14,13 @@ const bricolageGrotesque = Syne_Mono({
   weight: ["400"],
 })
 
-const monoton = Kode_Mono({
+// Ubuntu Mono for all text except the home-page clock, which keeps Syne Mono.
+const monoton = Ubuntu_Mono({
   display: "swap",
   preload: false,
   subsets: ["latin"],
   variable: "--font-monoton",
-  weight: ["400"],
+  weight: ["400", "700"],
 })
 
 export const metadata: Metadata = {

@@ -125,7 +125,7 @@ const config: Config = {
         },
 
         ".h2": {
-          fontFamily: "var(--font-bricolage-grotesque)",
+          fontFamily: "var(--font-monoton)",
           fontSize: "36px",
           fontWeight: "700",
           "@media (max-width: 425px)": {
@@ -134,7 +134,7 @@ const config: Config = {
         },
 
         ".h3": {
-          fontFamily: "var(--font-bricolage-grotesque)",
+          fontFamily: "var(--font-monoton)",
           fontSize: "28px",
           fontWeight: "700",
         },
