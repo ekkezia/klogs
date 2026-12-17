@@ -3,23 +3,51 @@ import { PortableText, PortableTextReactComponents } from "next-sanity"
 import { sanityImage } from "@/sanity/image-builder"
 import { SceneBlock } from "@/components/log-post/scene"
 import { Carousel } from "@/components/log-post/carousel"
+import { ShadowForward } from "./figures/shadow-forward"
+import { ShadowOrder } from "./figures/shadow-order"
 import { ShadowReverse } from "./figures/shadow-reverse"
+import { Skeuomorphism } from "./figures/skeuomorphism"
 
-// Images that have an interactive version on the site. The Studio keeps showing the picture;
-// the page swaps in the component. Keyed by Sanity asset id.
-const INTERACTIVE_FIGURES: Record<string, React.FC<{ label?: string }>> = {
+// Images that have a drawn, sometimes interactive, version on the site. The Studio keeps showing the
+// picture; the page swaps in the component. Keyed by Sanity asset id.
+const FIGURES: Record<string, React.FC<{ label?: string }>> = {
   "image-973e87a6331d302a6aafbb95f5bee583ca887d9e-1400x1000-png": ShadowReverse,
+  "image-2848b154055e7e10803642bd7eb4ae777dadf46f-1400x1000-png": ShadowForward,
+  "image-000b206b94581eaa78f088d75ec32278a89e4f50-1400x1000-png": ShadowOrder,
+  "image-e22780b04229cfb098d261d5f040080a90e0506a-2880x1000-png": Skeuomorphism,
 }
+const figureOf = (b: any) => (b?._type === "image" ? FIGURES[b.asset?._ref ?? b.asset?._id] : undefined)
+const isHeading = (b: any) => /^h[1-6]$/.test(b?.style ?? "")
 
 // Video files next to each other whose URL ends in #carousel are shown as one carousel.
 const CAROUSEL = /#carousel$/
-const groupCarousels = (blocks: any[]) =>
-  (blocks ?? []).reduce<any[]>((out, b) => {
-    if (b?._type !== "video" || !CAROUSEL.test(b.url ?? "")) return [...out, b]
-    const last = out[out.length - 1]
-    if (last?._type === "videoCarousel") return [...out.slice(0, -1), { ...last, items: [...last.items, b] }]
-    return [...out, { _type: "videoCarousel", _key: `carousel-${b._key}`, items: [b] }]
-  }, [])
+
+// Turns runs of blocks into layouts, so posts can be written as plain blocks in the Studio:
+//  - adjacent "#carousel" videos -> one carousel
+//  - an H3 and its text, followed by one of FIGURES -> text on the left, figure on the right
+const groupBlocks = (blocks: any[]) => {
+  const out: any[] = []
+  for (let i = 0; i < (blocks?.length ?? 0); i++) {
+    const b = blocks[i]
+    let j = i + 1
+    if (b?._type === "video" && CAROUSEL.test(b.url ?? "")) {
+      while (blocks[j]?._type === "video" && CAROUSEL.test(blocks[j].url ?? "")) j++
+      out.push({ _type: "videoCarousel", _key: `carousel-${b._key}`, items: blocks.slice(i, j) })
+      i = j - 1
+      continue
+    }
+    if (b?.style === "h3") {
+      while (blocks[j]?._type === "block" && !isHeading(blocks[j])) j++
+      if (figureOf(blocks[j])) {
+        out.push({ _type: "figureStep", _key: `step-${b._key}`, text: blocks.slice(i, j), figure: blocks[j] })
+        i = j
+        continue
+      }
+    }
+    out.push(b)
+  }
+  return out
+}
 
 export type TArticleBlock = Array<
   | {
@@ -51,6 +79,17 @@ const serializer: Partial<PortableTextReactComponents> = {
         </div>
       ) : null,
 
+    figureStep: ({ value }) => (
+      <div className="flex flex-col gap-x-8 lg:flex-row">
+        <div className="min-w-0 flex-1">
+          <PortableText value={value.text} components={serializer} />
+        </div>
+        <div className="min-w-0 shrink-0">
+          <PortableText value={[value.figure]} components={serializer} />
+        </div>
+      </div>
+    ),
+
     videoCarousel: ({ value }) => (
       <div className="relative z-1 -mx-4 [--L:var(--h-line2)] sm:[--L:var(--h-line2-sm)]">
         <Carousel ratio={16 / 9} captions={value.items.map((it: any) => it.caption)}>
@@ -72,7 +111,7 @@ const serializer: Partial<PortableTextReactComponents> = {
     ),
 
     image: ({ value }) => {
-      const Figure = INTERACTIVE_FIGURES[value?.asset?._ref ?? value?.asset?._id]
+      const Figure = figureOf(value)
       if (Figure) {
         return (
           <>
@@ -212,7 +251,7 @@ const LogsBlock: React.FC<{
     <>
       <div className="h-line2 sm:h-line2-sm body2 px-4 text-primary">{title}</div>
       <div className="body2 px-4">
-        <PortableText value={groupCarousels(blocks)} components={serializer} />
+        <PortableText value={groupBlocks(blocks)} components={serializer} />
       </div>
     </>
   )
