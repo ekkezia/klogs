@@ -2,6 +2,24 @@ import React from "react"
 import { PortableText, PortableTextReactComponents } from "next-sanity"
 import { sanityImage } from "@/sanity/image-builder"
 import { SceneBlock } from "@/components/log-post/scene"
+import { Carousel } from "@/components/log-post/carousel"
+import { ShadowReverse } from "./figures/shadow-reverse"
+
+// Images that have an interactive version on the site. The Studio keeps showing the picture;
+// the page swaps in the component. Keyed by Sanity asset id.
+const INTERACTIVE_FIGURES: Record<string, React.FC<{ label?: string }>> = {
+  "image-973e87a6331d302a6aafbb95f5bee583ca887d9e-1400x1000-png": ShadowReverse,
+}
+
+// Video files next to each other whose URL ends in #carousel are shown as one carousel.
+const CAROUSEL = /#carousel$/
+const groupCarousels = (blocks: any[]) =>
+  (blocks ?? []).reduce<any[]>((out, b) => {
+    if (b?._type !== "video" || !CAROUSEL.test(b.url ?? "")) return [...out, b]
+    const last = out[out.length - 1]
+    if (last?._type === "videoCarousel") return [...out.slice(0, -1), { ...last, items: [...last.items, b] }]
+    return [...out, { _type: "videoCarousel", _key: `carousel-${b._key}`, items: [b] }]
+  }, [])
 
 export type TArticleBlock = Array<
   | {
@@ -33,7 +51,39 @@ const serializer: Partial<PortableTextReactComponents> = {
         </div>
       ) : null,
 
+    videoCarousel: ({ value }) => (
+      <div className="relative z-1 -mx-4 [--L:var(--h-line2)] sm:[--L:var(--h-line2-sm)]">
+        <Carousel ratio={16 / 9} captions={value.items.map((it: any) => it.caption)}>
+          {value.items.map((it: any) => (
+            <video
+              key={it._key}
+              src={it.url.replace(CAROUSEL, "")}
+              aria-label={it.caption}
+              autoPlay
+              muted
+              loop
+              playsInline
+              controls
+              className="h-full w-full object-contain"
+            />
+          ))}
+        </Carousel>
+      </div>
+    ),
+
     image: ({ value }) => {
+      const Figure = INTERACTIVE_FIGURES[value?.asset?._ref ?? value?.asset?._id]
+      if (Figure) {
+        return (
+          <>
+            <Figure label={value.alt} />
+            {value.caption && (
+              <p className="opacity-80 text-sm relative z-1 h-[calc(var(--h-line2)*1)] sm:h-[calc(var(--h-line2-sm)*1)]">{value.caption}</p>
+            )}
+          </>
+        )
+      }
+
       const imageUrl = sanityImage(value);
       
       // Don't render if image URL is invalid
@@ -162,7 +212,7 @@ const LogsBlock: React.FC<{
     <>
       <div className="h-line2 sm:h-line2-sm body2 px-4 text-primary">{title}</div>
       <div className="body2 px-4">
-        <PortableText value={blocks} components={serializer} />
+        <PortableText value={groupCarousels(blocks)} components={serializer} />
       </div>
     </>
   )
