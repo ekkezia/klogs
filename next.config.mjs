@@ -3,6 +3,11 @@ const nextConfig = {
   images: {
     domains: ['res.cloudinary.com'],
   },
+  async redirects() {
+    return [
+      { source: '/logs/whatsapp', destination: '/logs/meetup-at-the-london-bridge', permanent: true },
+    ];
+  },
     // exportPathMap: function () {
     //   return {
     //     '/': { page: '/' },
