@@ -100,15 +100,24 @@ const serializer: Partial<PortableTextReactComponents> = {
 
       const src = toYouTubeEmbed(value?.url)
 
+      // a live web page (e.g. a class demo) rather than a video: show it taller,
+      // and let it use the webcam and WebXR. "*" because the page may redirect to another host
+      const isLivePage = /\.html?(?:[?#]|$)/i.test(src)
+      const heightClass = isLivePage
+        ? "h-[calc(var(--h-line2)*32)] sm:h-[calc(var(--h-line2-sm)*32)]"
+        : "h-[calc(var(--h-line2)*10)] sm:h-[calc(var(--h-line2-sm)*10)]"
+      const livePageAllow = isLivePage ? "; camera *; xr-spatial-tracking *; fullscreen *" : ""
+
       return (
         <>
-          <div className="relative h-[calc(var(--h-line2)*10)] sm:h-[calc(var(--h-line2-sm)*10)]">
+          <div className={`relative ${heightClass}`}>
             <iframe
               className="absolute top-0 left-0 w-full h-full"
               title={value?.title || "video-player"}
               src={src}
+              loading={isLivePage ? "lazy" : undefined}
               referrerPolicy="strict-origin-when-cross-origin"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allow={`accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share${livePageAllow}`}
               allowFullScreen
             />
           </div>
