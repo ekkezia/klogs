@@ -2,7 +2,9 @@ import React from "react"
 import { PortableText, PortableTextReactComponents } from "next-sanity"
 import { sanityImage } from "@/sanity/image-builder"
 import { SceneBlock } from "@/components/log-post/scene"
+import { Block } from "@/components/log-post/blocks"
 import { Carousel } from "@/components/log-post/carousel"
+import { CodeBlock } from "@/components/log-post/code-block"
 import { ShadowForward } from "./figures/shadow-forward"
 import { ShadowOrder } from "./figures/shadow-order"
 import { ShadowReverse } from "./figures/shadow-reverse"
@@ -22,8 +24,19 @@ const isHeading = (b: any) => /^h[1-6]$/.test(b?.style ?? "")
 // Video files next to each other whose URL ends in #carousel are shown as one carousel.
 const CAROUSEL = /#carousel$/
 
+// A paragraph that is entirely Code-styled and whose first line is "// some-file.ext" is shown in the
+// same panel as the /logs code block, with that file as its title. Formulas stay inline.
+const LANGUAGE: Record<string, string> = { html: "javascript", js: "javascript", ts: "typescript", py: "python", ino: "arduino", sh: "bash" }
+const codeOf = (b: any) => {
+  if (b?._type !== "block" || !b.children?.length || !b.children.every((c: any) => c.marks?.includes("code"))) return null
+  const text: string = b.children.map((c: any) => c.text).join("").replace(/\u00a0/g, " ")
+  const m = text.match(/^\/\/ ([\w.-]+\.(\w+))\n([\s\S]+)$/)
+  return m ? { filename: m[1], language: LANGUAGE[m[2]] ?? m[2], code: m[3] } : null
+}
+
 // Turns runs of blocks into layouts, so posts can be written as plain blocks in the Studio:
 //  - adjacent "#carousel" videos -> one carousel
+//  - a Code paragraph starting with "// file.ext" -> a code panel
 //  - an H3 and its text, followed by one of FIGURES -> text on the left, figure on the right
 const groupBlocks = (blocks: any[]) => {
   const out: any[] = []
@@ -36,8 +49,13 @@ const groupBlocks = (blocks: any[]) => {
       i = j - 1
       continue
     }
+    const code = codeOf(b)
+    if (code) {
+      out.push({ _type: "codeBlock", _key: b._key, ...code })
+      continue
+    }
     if (b?.style === "h3") {
-      while (blocks[j]?._type === "block" && !isHeading(blocks[j])) j++
+      while (blocks[j]?._type === "block" && !isHeading(blocks[j]) && !codeOf(blocks[j])) j++
       if (figureOf(blocks[j])) {
         out.push({ _type: "figureStep", _key: `step-${b._key}`, text: blocks.slice(i, j), figure: blocks[j] })
         i = j
@@ -78,6 +96,18 @@ const serializer: Partial<PortableTextReactComponents> = {
           <SceneBlock scene={value.scene} variant={value.variant} initialView={value.initialView} title={value.title} caption={value.caption} />
         </div>
       ) : null,
+
+    // the same blocks as /logs; -mx-4 cancels the wrapper's px-4
+    codeBlock: ({ value }) => (
+      <div className="relative z-1 -mx-4 [--L:var(--h-line2)] sm:[--L:var(--h-line2-sm)]">
+        <CodeBlock {...value} />
+      </div>
+    ),
+    mediaBlock: ({ value }) => (
+      <div className="relative z-1 -mx-4 [--L:var(--h-line2)] sm:[--L:var(--h-line2-sm)]">
+        <Block block={value} />
+      </div>
+    ),
 
     figureStep: ({ value }) => (
       <div className="flex flex-col gap-x-8 lg:flex-row">

@@ -90,6 +90,14 @@ export const sanityQueryConfig = (
         ...,
         "alt": alt,
         "asset": asset->
+      },
+      _type == "mediaBlock" => {
+        ...,
+        items[]{
+          ...,
+          _type == "image" => {..., "url": asset->url, "dims": asset->metadata.dimensions},
+          _type == "videoFile" => {..., "fileUrl": file.asset->url, "poster": poster{..., "url": asset->url, "dims": asset->metadata.dimensions}}
+        }
       }
     }
   }`
