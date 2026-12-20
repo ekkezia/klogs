@@ -7,7 +7,8 @@ import { BLEED, EDGE, Gap, L, POST_ROOT_CLASS, Row, RuledBox, pad } from "./grid
 import { FactValue } from "./fact-value"
 
 // ---------- section heading ----------
-// Main section: 2-line row — plain number cell, then the title on a primary-colour band.
+// Main section: 2-line row — the number on a small primary tab, then the title in plain
+// text (no filled band, so long logs don't turn into stripes of colour).
 // Subsection: 1-line bold row.
 const SectionHeading: React.FC<{ n: number | null; title: string }> = ({ n, title }) =>
   n !== null ? (
@@ -15,10 +16,12 @@ const SectionHeading: React.FC<{ n: number | null; title: string }> = ({ n, titl
       <RuledBox>
         {/* min 2 lines; long titles wrap onto more 2-line rows instead of being cut off */}
         <Row lines={2} className="items-stretch gap-0" style={{ height: "auto", minHeight: L(2) }}>
-          <span className="body1 flex shrink-0 items-center justify-center self-stretch border-r border-primary !text-primary" style={{ width: L(2) }}>
-            {pad(n)}
+          <span className="flex shrink-0 items-center justify-center self-start" style={{ width: L(2), height: L(2) }}>
+            <span className="body3 flex items-center justify-center bg-primary font-bold !text-tertiary" style={{ width: L(1.25), height: L(1.25) }}>
+              {pad(n)}
+            </span>
           </span>
-          <h2 className="h4 flex-1 bg-primary px-4 !text-tertiary" style={{ lineHeight: L(2) }}>
+          <h2 className="h4 flex-1 pr-4" style={{ lineHeight: L(2) }}>
             {title}
           </h2>
         </Row>
@@ -58,12 +61,15 @@ const Header: React.FC<{ log: TLog; lede: string }> = ({ log, lede }) => {
 
   return (
     <header>
+      {/* the title already shows in the top bar; keep it for screen readers and SEO only */}
+      <h1 className="sr-only">{log.title}</h1>
       <Gap />
-      <h1 className="h4 px-4" style={{ lineHeight: L(2) }}>
-        {log.title}
-      </h1>
-      {lede && <p className="body2 px-4">{lede}</p>}
-      <Gap />
+      {lede && (
+        <>
+          <p className="body2 px-4">{lede}</p>
+          <Gap />
+        </>
+      )}
 
       {/* Facts as columns (like Year / Duration / Type) — 2 lines tall */}
       {/* Columns size to their content on wider screens so long values (linked venues) aren't cut off */}
@@ -88,13 +94,27 @@ const Header: React.FC<{ log: TLog; lede: string }> = ({ log, lede }) => {
       )}
 
       {/* Links + categories + tech, one row each */}
-      {(links.length > 0 || (log.categories?.length ?? 0) > 0) && (
+      {(links.length > 0 || (log.categories?.length ?? 0) > 0 || log.builtWithAI || log.aiInWork) && (
         <div className="flex flex-wrap items-center gap-x-4 px-4" style={{ minHeight: L(1) }}>
           {links.map((l) => (
             <Link key={l.href} href={l.href} target="_blank" className="body3 flex items-center hover:bg-secondary" style={{ height: L(1) }}>
               {l.label} ↗
             </Link>
           ))}
+          {/* How AI was involved: computed from the log's own AI section, so it can't go stale */}
+          {[
+            log.builtWithAI && { key: "agents", label: "✦ Built with AI agents", title: "AI agents helped build this (see Working with AI)" },
+            log.aiInWork && { key: "work", label: "◎ AI in the work", title: "A model runs inside the piece itself" },
+          ]
+            .filter(Boolean)
+            .map((m) => {
+              const { key, label, title } = m as { key: string; label: string; title: string }
+              return (
+                <Link key={key} href="/logs?category=ai" title={title} className="body4 flex items-center uppercase !text-primary hover:underline" style={{ height: L(1) }}>
+                  {label}
+                </Link>
+              )
+            })}
           {(log.categories ?? []).map((c) => (
             <Link key={c.slug ?? c.title} href={`/logs?category=${c.slug ?? c.title}`} className="body4 flex items-center gap-1 uppercase !text-primary hover:underline" style={{ height: L(1) }}>
               <span className="text-[16px]">{c.emoji}</span> {c.title}

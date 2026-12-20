@@ -8,6 +8,7 @@ import { MediaBlock, imgSrc } from "./media"
 import { CodeBlock } from "./code-block"
 import { AnnotatedImage } from "./annotated-image"
 import { SceneBlock } from "./scene"
+import { FlowBlock } from "./flow-block"
 
 const ModelBlock = dynamic(() => import("./model-viewer").then((m) => m.ModelBlock), { ssr: false })
 
@@ -216,6 +217,8 @@ export const Block: React.FC<{ block: TBlock }> = ({ block }) => {
       return block.image?.url ? <AnnotatedImage image={block.image} pins={block.pins ?? []} caption={block.caption} /> : null
     case "modelBlock":
       return block.fileUrl ? <ModelBlock {...block} /> : null
+    case "flowBlock":
+      return <FlowBlock {...block} />
     case "embedBlock":
       return block.url ? <Embed url={block.url} caption={block.caption} /> : null
     case "sceneBlock":

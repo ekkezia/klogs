@@ -29,8 +29,18 @@ const LogsPage = async ({ searchParams }: { searchParams?: { category?: string }
   const categories = Array.from(byKey.values()).sort(
     (a, b) => (a.order ?? 999) - (b.order ?? 999) || a.title.localeCompare(b.title)
   )
+  // Not a Sanity category: computed from each log's "Working with AI" diagram, so it can't go stale.
+  // One filter for both kinds; each log's header says which kind (built with AI agents / AI in the work).
+  const AI_KEY = "ai"
+  const usesAI = (l: (typeof logs)[number]) => Boolean(l.builtWithAI || l.aiInWork)
+  const aiCount = logs.filter(usesAI).length
+  if (aiCount > 0) categories.push({ title: "AI", emoji: "✦", slug: AI_KEY, order: 9999, count: aiCount } as TLogCategory & { count: number })
   const active = searchParams?.category
-  const shown = active ? logs.filter((l) => (l.categories ?? []).some((c) => (c.slug ?? c.title) === active)) : logs
+  const shown = !active
+    ? logs
+    : active === AI_KEY
+      ? logs.filter(usesAI)
+      : logs.filter((l) => (l.categories ?? []).some((c) => (c.slug ?? c.title) === active))
 
   return (
     <div className="relative">

@@ -57,6 +57,8 @@ export const LogSchema = z.object({
   notes: z.array(LogBlockSchema),
   slug: z.string(),
   categories: z.array(LogCategorySchema).nullable().optional(),
+  builtWithAI: z.boolean().nullable().optional(),
+  aiInWork: z.boolean().nullable().optional(),
 })
 
 export type TLogImage = z.infer<typeof LogImageSchema>
@@ -104,7 +106,11 @@ export const sanityQueryConfig = (
     description,
     notes,
     slug,
-    "categories": categories[]->{ title, emoji, "slug": slug.current, order }
+    "categories": categories[]->{ title, emoji, "slug": slug.current, order },
+    // true when a "Working with AI" diagram has a step done by AI; drives the ✦ Built with AI filter
+    "builtWithAI": count(sections[].blocks[_type == "flowBlock"].steps[actor == "ai"]) > 0,
+    // true when an AI section has an "In the work" row: a model runs inside the piece itself
+    "aiInWork": count(sections[].blocks[_type == "factsBlock"].items[label == "In the work"]) > 0
 }`
 
   switch (type) {

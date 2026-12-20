@@ -54,6 +54,7 @@ export type TBlock =
       hotspots?: TModelHotspot[] | null
       views?: TModelView[] | null
     }
+  | ({ _key: string; _type: "flowBlock" } & TFlowBlock)
   | { _key: string; _type: "embedBlock"; url: string; caption?: string | null; aspect?: "16:9" | "4:3" | "1:1" | "9:16" | null }
   | {
       _key: string
@@ -66,6 +67,26 @@ export type TBlock =
       title?: string | null
       caption?: string | null
     }
+
+export type TFlowStep = {
+  _key?: string
+  label: string
+  /** who/what does this step: me | team | ai | device | model | code | data | web */
+  actor?: string | null
+  /** comma-separated tools, e.g. "Claude Code, MediaPipe" */
+  tool?: string | null
+  note?: string | null
+  /** consecutive steps with the same group get one bracket above them */
+  group?: string | null
+}
+export type TFlowLoop = { _key?: string; from: number; to: number; label?: string | null }
+export type TFlowBlock = {
+  title?: string | null
+  variant?: "workflow" | "pipeline" | null
+  steps?: TFlowStep[] | null
+  loops?: TFlowLoop[] | null
+  caption?: string | null
+}
 
 export type TModelHotspot = {
   _key: string
