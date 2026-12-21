@@ -284,7 +284,10 @@ const LogsCategoryBar: React.FC<{
           <motion.nav
             key={k}
             {...dragProps}
-            className={`relative flex h-line1 w-full border-b border-primary bg-tertiary sm:h-line1-sm ${dragging ? "z-[70] border-t" : ""}`}
+            // Sticks under the top bar while the logs scroll past
+            className={`sticky top-[var(--h-line1)] flex h-line1 w-full border-b border-primary bg-tertiary sm:top-[var(--h-line1-sm)] sm:h-line1-sm ${
+              dragging ? "z-[70] border-t" : "z-[30]"
+            }`}
           >
             {/* Desktop: every category side by side */}
             <div className="hidden min-w-0 flex-1 overflow-x-auto sm:flex">{allCells(false)}</div>
@@ -312,10 +315,12 @@ const LogsCategoryBar: React.FC<{
                 ▾
               </span>
             </button>
-          </motion.nav>
 
-          {/* Phones: the fold-down list — one category per ruled row, full names */}
-          {open && <div className="relative bg-tertiary sm:hidden">{allCells(true).map((c) => c)}</div>}
+            {/* Phones: the fold-down list — drops down from the (stuck) bar, one category per ruled row */}
+            {open && (
+              <div className="absolute left-0 top-full w-full border-b border-primary bg-tertiary sm:hidden">{allCells(true)}</div>
+            )}
+          </motion.nav>
         </>
       ) : (
         // Vertical list: floating where dropped, or snapped to a side of the logs — then it sits in a
@@ -329,7 +334,7 @@ const LogsCategoryBar: React.FC<{
               className={`flex w-max flex-col bg-tertiary ${
                 mode.kind === "float"
                   ? "pointer-events-auto fixed z-[60] border border-primary"
-                  : "sticky top-[var(--h-line1)] z-[5] border-b border-primary sm:top-[var(--h-line1-sm)]"
+                  : "sticky top-[var(--h-line1)] z-[30] border-b border-primary sm:top-[var(--h-line1-sm)]"
               }`}
             >
               {allCells(true)}
@@ -337,7 +342,7 @@ const LogsCategoryBar: React.FC<{
           )
           if (mode.kind === "float") return list
           return (
-            <div className={`relative z-[5] shrink-0 self-stretch border-primary bg-tertiary ${mode.kind === "left" ? "border-r" : "border-l"}`}>{list}</div>
+            <div className={`relative z-[30] shrink-0 self-stretch border-primary bg-tertiary ${mode.kind === "left" ? "border-r" : "border-l"}`}>{list}</div>
           )
         })()
       )}
