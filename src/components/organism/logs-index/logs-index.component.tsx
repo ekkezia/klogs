@@ -54,14 +54,17 @@ const LogsIndex = async ({ category, q }: { category?: string; q?: string }) => 
       <LinesBackground size="line1" />
 
       {/* Category filter — one ruled row; only shows once logs have categories */}
+      {/* Bar + list. When the bar snaps to a side, this becomes a row (see [data-logs-layout] in globals.css) */}
+      <div data-logs-layout className="relative">
       {categories.length > 0 && <LogsCategoryBar categories={categories} active={active} total={logs.length} q={query || undefined} />}
 
 
       {/* Gaps and padding are one line tall so cards stay on the dashed grid */}
-      <div className="relative grid grid-cols-1 gap-[36px] px-3 py-line1 sm:gap-[48px] sm:p-line1-sm md:grid-cols-2 lg:grid-cols-1">
+      <div data-logs-grid className="relative grid grid-cols-1 gap-[36px] px-3 py-line1 sm:gap-[48px] sm:p-line1-sm md:grid-cols-2 lg:grid-cols-1">
         {shown.map((log, idx) => (
           <LogsCard log={log} index={logs.indexOf(log)} key={log._id ?? idx} />
         ))}
+      </div>
       </div>
     </div>
   )

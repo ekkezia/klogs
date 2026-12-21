@@ -109,3 +109,50 @@ body {
   background-position: left bottom;
 }
 
+
+/* In-page search on log posts (components/_ui/searchbar.tsx) */
+::highlight(klogs-search) {
+  background-color: color-mix(in srgb, var(--secondary-default) 70%, transparent);
+}
+::highlight(klogs-search-current) {
+  background-color: var(--primary-default);
+  color: var(--tertiary-default);
+}
+
+/* Stop Android Chrome's sideways swipe from going back a page while dragging things around.
+   (iPhone Safari's left-edge swipe-back can't be switched off by a page.) */
+html,
+body {
+  overscroll-behavior-x: none;
+}
+
+/* Tooltips (Tippy, theme="custom") — side menu + socials: white box, primary outline */
+.tippy-box[data-theme~="custom"] {
+  background: #fff;
+  color: var(--primary-default);
+  border: 1px solid var(--primary-default);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 2px 8px;
+}
+.tippy-box[data-theme~="custom"] > .tippy-content {
+  padding: 0;
+}
+.tippy-box[data-theme~="custom"] > .tippy-arrow {
+  display: none;
+}
+
+/* Category bar snapped to the left/right of the logs: bar and list sit side by side
+   (components/_ui/logs-category-bar.tsx sets data-logs-cats on <html>) */
+html[data-logs-cats="left"] [data-logs-layout],
+html[data-logs-cats="right"] [data-logs-layout] {
+  display: flex;
+  align-items: flex-start;
+}
+html[data-logs-cats="right"] [data-logs-layout] {
+  flex-direction: row-reverse;
+}
+[data-logs-layout] > [data-logs-grid] {
+  flex: 1 1 0%;
+  min-width: 0;
+}

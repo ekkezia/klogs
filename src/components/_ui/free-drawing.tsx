@@ -10,8 +10,9 @@ import { Corner, cornerPos as cornerAt, cornerUnder as freeCornerUnder, dockStor
 // Site-wide drawing layer. The canvas covers the whole window on every page and the drawing
 // follows you across pages (and reloads, via localStorage). It only catches the mouse while the
 // pen or eraser is selected — otherwise the page underneath works as usual.
-// The toolbar floats and can be dragged anywhere by its handle; clicking the handle tucks it into
-// the nearest empty corner square of the frame, and dragging it out of there opens it again.
+// The toolbar is a vertical column that floats and can be dragged anywhere by its ⋮⋮ box; clicking
+// ⋮⋮ tucks it into the nearest free corner square. In a corner, hovering unfolds the tools in place,
+// clicking ⋮⋮ brings it out, and dragging ⋮⋮ out leaves it wherever you let go.
 
 type Tool = "pen" | "eraser"
 
@@ -92,15 +93,19 @@ const FreeDrawing: React.FC = () => {
   // Minimised = tucked into one of the frame's empty corner squares (not bottom-right: colour picker)
   const [dock, setDock] = useState<Corner | null>(null)
   const [hoverCorner, setHoverCorner] = useState<Corner | null>(null) // drop target while dragging
-  const pressAt = useRef<{ x: number; y: number } | null>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   const x = useMotionValue(0)
   const y = useMotionValue(0)
   const dragControls = useDragControls()
   const L = size.w >= 640 ? 48 : 36 // ruled-line size (matches Tailwind's sm breakpoint)
 
-  const TOOLBAR_W = L * 4 + 2 // handle box + 3 buttons + borders
-  const TOOLBAR_H = L + 2
+  // A vertical column of 3 tool boxes, each one ruled line square; the pen box (with a small ⋮⋮) is the grip
+  const TOOLBAR_W = L + 2
+  const TOOLBAR_H = L * 3 + 2
+  const [hovering, setHovering] = useState(false) // docked: hover unfolds the tools in place
+  const ox = useMotionValue(0) // docked: drag offset from the corner
+  const oy = useMotionValue(0)
+  const dockDrag = useDragControls()
   const docks = useDocks()
   const cornerPos = (c: Corner) => cornerAt(c, size.w, size.h)
   const cornerUnder = (e: MouseEvent | TouchEvent | PointerEvent) => freeCornerUnder(e, docks, "drawing")
@@ -172,13 +177,20 @@ const FreeDrawing: React.FC = () => {
     clampToWindow()
   }
 
-  // Open again: where it was dropped, or (on a click) just beside its corner
+  // Out of the corner: a click on ⋮⋮ puts it just beside the corner; a drag leaves it where it was dropped
   const restore = (dropped: boolean) => {
     if (!dock) return
-    if (!dropped) {
+    const p = cornerPos(dock)
+    if (dropped) {
+      x.set(p.x + ox.get())
+      y.set(p.y + oy.get())
+    } else {
       x.set(dock === "tr" ? size.w - L - 8 - TOOLBAR_W : L + 8)
       y.set(dock === "bl" ? size.h - L - 8 - TOOLBAR_H : L + 8)
     }
+    ox.set(0)
+    oy.set(0)
+    setHovering(false)
     setDock(null)
     saveDock(null)
     clampToWindow()
@@ -187,23 +199,46 @@ const FreeDrawing: React.FC = () => {
   const onDockedDragEnd = (e: MouseEvent | TouchEvent | PointerEvent) => {
     if (!dock) return
     const over = cornerUnder(e)
-    if (over && over !== dock) return dockTo(over) // moved to another corner
+    if (over && over !== dock) {
+      ox.set(0)
+      oy.set(0)
+      return dockTo(over) // moved to another corner
+    }
     setHoverCorner(null)
-    const p = cornerPos(dock)
-    if (Math.hypot(x.get() - p.x, y.get() - p.y) > L) return restore(true) // dragged out → open
-    animate(x, p.x, { duration: 0.2 }) // not far enough → back into the corner
-    animate(y, p.y, { duration: 0.2 })
+    if (Math.hypot(ox.get(), oy.get()) > L) return restore(true) // dragged out → stays where you let go
+    animate(ox, 0, { duration: 0.2 }) // not far enough → back into the corner
+    animate(oy, 0, { duration: 0.2 })
   }
 
-  // The handle both drags and minimises: a press that barely moved counts as a click
-  const onHandleDown = (e: React.PointerEvent) => {
-    pressAt.current = { x: e.clientX, y: e.clientY }
-    dragControls.start(e)
+  // ---- Dragging: any box moves the toolbar; a plain click still uses the tool ----
+  // The pen box carries the small ⋮⋮. Its small ⋮⋮ tucks the toolbar
+  // into the nearest free corner — or, in a corner, brings it back out.
+  // On phones the left-edge corners are tap-only: a drag starting at the left edge is the
+  // browser's swipe-back gesture on iPhone, which a page can't switch off.
+  const gripPress = useRef<{ x: number; y: number } | null>(null)
+  const gripMoved = useRef(false)
+  const onGripDown = (e: React.PointerEvent) => {
+    gripPress.current = { x: e.clientX, y: e.clientY }
+    gripMoved.current = false
+    if (dock) {
+      if (!(e.pointerType === "touch" && dock !== "tr")) dockDrag.start(e)
+    } else {
+      dragControls.start(e)
+    }
   }
-  const onHandleUp = (e: React.PointerEvent) => {
-    const p = pressAt.current
-    pressAt.current = null
-    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) <= 4) minimise()
+  const onGripUp = (e: React.PointerEvent) => {
+    const p = gripPress.current
+    gripPress.current = null
+    gripMoved.current = !p || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4
+  }
+  const onPenClick = () => {
+    if (!gripMoved.current) toggle("pen")
+  }
+  const onDotsClick = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (gripMoved.current) return
+    if (dock) restore(false)
+    else minimise()
   }
 
   // ---- No instructions: hovering the tools shows what they do ----
@@ -285,7 +320,7 @@ const FreeDrawing: React.FC = () => {
   }
 
   const cell = (active: boolean) =>
-    `flex h-line1 w-line1 items-center justify-center border-r border-primary text-[18px] last:border-r-0 duration-300 sm:h-line1-sm sm:w-line1-sm sm:text-[22px] ${
+    `flex h-line1 w-line1 items-center justify-center border-b border-primary text-[18px] last:border-b-0 duration-300 sm:h-line1-sm sm:w-line1-sm sm:text-[22px] ${
       active ? "bg-primary" : "bg-tertiary hover:bg-secondary"
     }`
 
@@ -335,24 +370,64 @@ const FreeDrawing: React.FC = () => {
       )}
 
       {dock ? (
-        // Minimised: a pen in the corner square. Drag it out (or click) to open the tools again.
-          <motion.div
-            drag
-            dragMomentum={false}
-            onDrag={(e) => setHoverCorner(cornerUnder(e))}
-            onDragEnd={onDockedDragEnd}
-            onTap={() => restore(false)}
-            role="button"
-            aria-label="Open drawing tools"
-            style={{ x, y, width: L - 2, height: L - 2 }}
-            className="pointer-events-auto fixed left-0 top-0 z-[60] flex cursor-grab touch-none select-none items-center justify-center text-[18px] hover:bg-secondary active:cursor-grabbing sm:text-[24px]"
-          >
-            🖋️
-          </motion.div>
-      ) : (
-        // Floating toolbar — drag it by the ⋮⋮ handle, click the handle to tuck it into the nearest corner
+        // Tucked into a corner: the pen box (with its little ⋮⋮) sits in the corner square.
+        // Hover unfolds the eraser and bin in place along the side bar — downwards from a top corner,
+        // upwards from the bottom one — and they stay open while a tool is on.
         <motion.div
+          key="docked" // separate element from the floating one, so their positions don't mix
           ref={toolbarRef}
+          data-no-reveal
+          drag
+          dragControls={dockDrag}
+          dragListener={false}
+          dragMomentum={false}
+          onDrag={(e) => setHoverCorner(cornerUnder(e))}
+          onDragEnd={onDockedDragEnd}
+          onMouseEnter={() => setHovering(true)}
+          onMouseLeave={() => setHovering(false)}
+          style={{ left: cornerPos(dock).x, top: cornerPos(dock).y, x: ox, y: oy }}
+          className="pointer-events-auto fixed z-[60]"
+        >
+          <div
+              role="button"
+              tabIndex={0}
+              aria-label="Pen"
+              aria-pressed={tool === "pen"}
+              onPointerDown={onGripDown}
+              onPointerUp={onGripUp}
+              onClick={onPenClick}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), toggle("pen"))}
+              onMouseEnter={onPenHover}
+              style={{ width: L - 2, height: L - 2 }}
+              className={`relative !border-0 cursor-grab touch-none select-none active:cursor-grabbing ${cell(tool === "pen")}`}
+            >
+              <span
+                role="button"
+                aria-label={dock ? "Bring out the drawing tools" : "Tuck the drawing tools into a corner"}
+                onClick={onDotsClick}
+                className={`absolute left-0 top-0 z-[1] flex h-4 w-4 cursor-pointer items-center justify-center text-[10px] leading-none opacity-70 hover:opacity-100 ${tool === "pen" ? "!text-tertiary" : "!text-primary"}`}
+              >
+                ⋮⋮
+              </span>
+              🖋️
+            </div>
+          {(hovering || tool) && (
+            <div className={`absolute -left-px flex flex-col border border-primary bg-tertiary ${dock === "bl" ? "bottom-full" : "top-full"}`}>
+            <button type="button" aria-label="Eraser" aria-pressed={tool === "eraser"} onPointerDown={onGripDown} onPointerUp={onGripUp} onClick={() => !gripMoved.current && toggle("eraser")} onMouseEnter={onEraserHover} className={`cursor-grab touch-none active:cursor-grabbing ${cell(tool === "eraser")}`}>
+              🧽
+            </button>
+            <button type="button" aria-label="Clear drawing" onPointerDown={onGripDown} onPointerUp={onGripUp} onClick={() => !gripMoved.current && clearAll()} className={`cursor-grab touch-none active:cursor-grabbing ${cell(false)}`}>
+              🗑️
+            </button>
+            </div>
+          )}
+        </motion.div>
+      ) : (
+        // Floating: a column whose pen box is the grip — drag it anywhere; its little ⋮⋮ tucks it into the nearest corner
+        <motion.div
+          key="floating"
+          ref={toolbarRef}
+          data-no-reveal
           drag
           dragControls={dragControls}
           dragListener={false}
@@ -360,24 +435,34 @@ const FreeDrawing: React.FC = () => {
           onDrag={onToolbarDrag}
           onDragEnd={onToolbarDragEnd}
           style={{ x, y }}
-          className="pointer-events-auto fixed left-0 top-0 z-[60] flex border border-primary bg-tertiary"
+          className="pointer-events-auto fixed left-0 top-0 z-[60] flex flex-col border border-primary bg-tertiary"
         >
             <div
               role="button"
-              aria-label="Minimise drawing tools"
-              onPointerDown={onHandleDown}
-              onPointerUp={onHandleUp}
-              className="body3 flex h-line1 w-line1 cursor-grab touch-none select-none items-center justify-center border-r border-primary !text-primary hover:bg-secondary active:cursor-grabbing sm:h-line1-sm sm:w-line1-sm"
+              tabIndex={0}
+              aria-label="Pen"
+              aria-pressed={tool === "pen"}
+              onPointerDown={onGripDown}
+              onPointerUp={onGripUp}
+              onClick={onPenClick}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), toggle("pen"))}
+              onMouseEnter={onPenHover}
+              className={`relative cursor-grab touch-none select-none active:cursor-grabbing ${cell(tool === "pen")}`}
             >
-              ⋮⋮
-            </div>
-            <button type="button" aria-label="Pen" aria-pressed={tool === "pen"} onClick={() => toggle("pen")} onMouseEnter={onPenHover} className={cell(tool === "pen")}>
+              <span
+                role="button"
+                aria-label={dock ? "Bring out the drawing tools" : "Tuck the drawing tools into a corner"}
+                onClick={onDotsClick}
+                className={`absolute left-0 top-0 z-[1] flex h-4 w-4 cursor-pointer items-center justify-center text-[10px] leading-none opacity-70 hover:opacity-100 ${tool === "pen" ? "!text-tertiary" : "!text-primary"}`}
+              >
+                ⋮⋮
+              </span>
               🖋️
-            </button>
-            <button type="button" aria-label="Eraser" aria-pressed={tool === "eraser"} onClick={() => toggle("eraser")} onMouseEnter={onEraserHover} className={cell(tool === "eraser")}>
+            </div>
+            <button type="button" aria-label="Eraser" aria-pressed={tool === "eraser"} onPointerDown={onGripDown} onPointerUp={onGripUp} onClick={() => !gripMoved.current && toggle("eraser")} onMouseEnter={onEraserHover} className={`cursor-grab touch-none active:cursor-grabbing ${cell(tool === "eraser")}`}>
               🧽
             </button>
-            <button type="button" aria-label="Clear drawing" onClick={clearAll} className={cell(false)}>
+            <button type="button" aria-label="Clear drawing" onPointerDown={onGripDown} onPointerUp={onGripUp} onClick={() => !gripMoved.current && clearAll()} className={`cursor-grab touch-none active:cursor-grabbing ${cell(false)}`}>
               🗑️
             </button>
         </motion.div>

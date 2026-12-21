@@ -43,8 +43,11 @@ const Socials: React.FC = () => {
       {SOCIAL_LINKS.map(({ name, url, symbol }) => (
           <Tippy
             theme="custom"
+            delay={0}
+            duration={0}
+            animation={false}
             content={
-              <div className="h-fit w-fit shadow">
+              <div className="h-fit w-fit">
                 <p className="body3 text-primary">{name}</p>
               </div>
             }

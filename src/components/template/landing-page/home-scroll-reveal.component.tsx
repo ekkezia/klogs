@@ -63,8 +63,11 @@ const HomeScrollReveal: React.FC<{ targetId?: string }> = ({ targetId = "logs" }
     }
 
     const onTouchStart = (e: TouchEvent) => {
-      const onCanvas = (e.target as HTMLElement | null)?.tagName === "CANVAS"
-      touchStartY = onCanvas || e.touches.length > 1 ? null : e.touches[0].clientY
+      const el = e.target as HTMLElement | null
+      const onCanvas = el?.tagName === "CANVAS"
+      // Dragging a ⋮⋮ box / tucked corner icon / the drawing toolbar is not a swipe
+      const onDraggable = !!el?.closest("[data-no-reveal]")
+      touchStartY = onCanvas || onDraggable || e.touches.length > 1 ? null : e.touches[0].clientY
     }
     const onTouchMove = (e: TouchEvent) => {
       if (touchStartY === null) return
