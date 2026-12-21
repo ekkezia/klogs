@@ -4,11 +4,13 @@ import { TLogCategory } from "@/types/log-types"
 import LinesBackground from "@/components/_ui/lines-background"
 import LogsCard from "@/components/_ui/logs-card"
 import fetchAllLogs from "@/lib/data/fetch-all-logs"
+import searchLogIds from "@/lib/data/search-logs"
 
 // The logs list (category bar + cards). Rendered under the clock on the home page;
 // /logs redirects to /#logs (see next.config.mjs).
-const LogsIndex = async ({ category }: { category?: string }) => {
-  const logs = await fetchAllLogs()
+const LogsIndex = async ({ category, q }: { category?: string; q?: string }) => {
+  const query = q?.trim() ?? ""
+  const [logs, matches] = await Promise.all([fetchAllLogs(), query ? searchLogIds(query) : Promise.resolve(null)])
 
   if (!logs || logs.length === 0) {
     return (
@@ -38,18 +40,22 @@ const LogsIndex = async ({ category }: { category?: string }) => {
   const aiCount = logs.filter(usesAI).length
   if (aiCount > 0) categories.push({ title: "AI", emoji: "✦", slug: AI_KEY, order: 9999, count: aiCount } as TLogCategory & { count: number })
   const active = category
-  const shown = !active
+  const inCategory = !active
     ? logs
     : active === AI_KEY
       ? logs.filter(usesAI)
       : logs.filter((l) => (l.categories ?? []).some((c) => (c.slug ?? c.title) === active))
+  // Search from the top bar narrows it further
+  const shown = matches ? inCategory.filter((l) => l._id && matches.has(l._id)) : inCategory
 
   return (
-    <div className="relative">
+    // At least a screen tall, so a short (filtered) list can still scroll up to sit right under the top bar
+    <div className="relative min-h-[calc(100vh-var(--h-line1)*2)] sm:min-h-[calc(100vh-var(--h-line1-sm)*2)]">
       <LinesBackground size="line1" />
 
       {/* Category filter — one ruled row; only shows once logs have categories */}
-      {categories.length > 0 && <LogsCategoryBar categories={categories} active={active} total={logs.length} />}
+      {categories.length > 0 && <LogsCategoryBar categories={categories} active={active} total={logs.length} q={query || undefined} />}
+
 
       {/* Gaps and padding are one line tall so cards stay on the dashed grid */}
       <div className="relative grid grid-cols-1 gap-[36px] px-3 py-line1 sm:gap-[48px] sm:p-line1-sm md:grid-cols-2 lg:grid-cols-1">

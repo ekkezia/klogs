@@ -3,7 +3,7 @@ import LandingPageHero from "@/components/template/landing-page/landing-page-her
 import LogsIndex from "@/components/organism/logs-index/logs-index.component"
 import HomeScrollReveal from "@/components/template/landing-page/home-scroll-reveal.component"
 
-export default function Home({ searchParams }: { searchParams?: { category?: string } }) {
+export default function Home({ searchParams }: { searchParams?: { category?: string; q?: string } }) {
   return (
     <>
       <LandingPageAnimation />
@@ -22,7 +22,7 @@ export default function Home({ searchParams }: { searchParams?: { category?: str
         id="logs"
         className="relative scroll-mt-[var(--h-line1)] bg-tertiary sm:scroll-mt-[var(--h-line1-sm)]"
       >
-        <LogsIndex category={searchParams?.category} />
+        <LogsIndex category={searchParams?.category} q={searchParams?.q} />
       </section>
 
       {/* One scroll on the clock screen jumps straight to the logs (and back up) */}

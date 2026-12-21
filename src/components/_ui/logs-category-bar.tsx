@@ -20,7 +20,8 @@ const LogsCategoryBar: React.FC<{
   categories: (TLogCategory & { count: number })[]
   active?: string
   total: number
-}> = ({ categories, active, total }) => {
+  q?: string // current search, kept when switching category
+}> = ({ categories, active, total, q }) => {
   const docks = useDocks()
   const [dock, setDock] = useState<Corner | null>(null)
   const [hoverCorner, setHoverCorner] = useState<Corner | null>(null)
@@ -164,10 +165,11 @@ const LogsCategoryBar: React.FC<{
           </div>
 
           <div className="flex min-w-0 flex-1 overflow-x-auto">
-            {cell("all", "/#logs", ALL_EMOJI, "All", total, !active)}
+            {cell("all", q ? `/?q=${encodeURIComponent(q)}#logs` : "/#logs", ALL_EMOJI, "All", total, !active)}
             {categories.map((c) => {
               const key = c.slug ?? c.title
-              return cell(key, `/?category=${encodeURIComponent(key)}#logs`, c.emoji ?? "•", c.title, c.count, active === key)
+              const qs = `category=${encodeURIComponent(key)}${q ? `&q=${encodeURIComponent(q)}` : ""}`
+              return cell(key, `/?${qs}#logs`, c.emoji ?? "•", c.title, c.count, active === key)
             })}
           </div>
         </motion.nav>
