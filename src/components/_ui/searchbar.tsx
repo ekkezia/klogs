@@ -15,7 +15,9 @@ const Searchbar: React.FC<{ className?: string; style?: any }> = ({
     if (!pathname) return;
   
     setLoading(true);
-    if (pathname === "/logs") {
+    if (pathname === "/") {
+      setTitle("🗒️ klogs");
+    } else if (pathname === "/logs") {
       setTitle('🗒️ Logs');
     } else if (pathname === "/sms") {
       setTitle('💌 SMS');
@@ -27,10 +29,6 @@ const Searchbar: React.FC<{ className?: string; style?: any }> = ({
 
   }, [pathname]);
   
-  if (pathname == "/") {
-    return <></>
-  }
-
 
   return (
     <form className={className} style={style}>
@@ -40,6 +38,7 @@ const Searchbar: React.FC<{ className?: string; style?: any }> = ({
         name="search"
         // todo
         className={"caret-none body1 h-[35.5px] w-full bg-tertiary px-4 sm:h-[47px]"}
+        key={loading ? "loading" : title ?? ""} // re-mount so the new page's title shows (defaultValue only applies once)
         defaultValue={loading ? "⏳ Loading..." : title!}
         placeholder={loading ? "⏳ Loading..." : title!}
       />

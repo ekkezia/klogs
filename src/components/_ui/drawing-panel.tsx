@@ -6,20 +6,14 @@ import { LINE1_SIZE_SM, MAX_CONTENT_WIDTH_SM } from "@/styles/shared"
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 
+// The drawing layer + its floating toolbar live on every page, so the drawing carries across pages.
 const FreeDrawing = dynamic(() => import("@/components/_ui/free-drawing"), { ssr: false })
 
-interface ILayoutProps {
-  children?: React.ReactNode
-}
-
-const DrawingPanel: React.FC<ILayoutProps> = () => {
+const DrawingPanel: React.FC = () => {
   const pathname = usePathname()
   return (
     <div>
-      <FreeDrawing
-        className={`pointer-events-auto fixed top-0 z-0 h-fit w-content sm:w-content-sm ${pathname === "/" ? "opacity-100" : "opacity-10"}`}
-        showToolbar={pathname === "/"}
-      />
+      <FreeDrawing />
       {pathname === "/" && (
         <ResizablePanel
           className="z-1 pointer-events-none fixed top-0 h-screen w-content sm:w-content-sm"

@@ -1,6 +1,7 @@
 import LandingPageAnimation from "@/components/template/landing-page/landing-page-animation.component"
 import LandingPageHero from "@/components/template/landing-page/landing-page-hero.component"
 import LogsIndex from "@/components/organism/logs-index/logs-index.component"
+import HomeScrollReveal from "@/components/template/landing-page/home-scroll-reveal.component"
 
 export default function Home({ searchParams }: { searchParams?: { category?: string } }) {
   return (
@@ -19,10 +20,13 @@ export default function Home({ searchParams }: { searchParams?: { category?: str
           scroll-margin keeps /#logs from tucking the category bar under the fixed top bar. */}
       <section
         id="logs"
-        className="relative z-[1] scroll-mt-[var(--h-line1)] bg-tertiary sm:scroll-mt-[var(--h-line1-sm)]"
+        className="relative scroll-mt-[var(--h-line1)] bg-tertiary sm:scroll-mt-[var(--h-line1-sm)]"
       >
         <LogsIndex category={searchParams?.category} />
       </section>
+
+      {/* One scroll on the clock screen jumps straight to the logs (and back up) */}
+      <HomeScrollReveal targetId="logs" />
     </>
   )
 }
