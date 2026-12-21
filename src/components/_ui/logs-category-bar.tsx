@@ -32,10 +32,10 @@ const LogsCategoryBar: React.FC<{
 
   return (
     <nav className="relative flex h-line1 w-full overflow-x-auto border-b border-primary bg-tertiary sm:h-line1-sm">
-      {cell("all", "/logs", "🗂️", "All", total, !active)}
+      {cell("all", "/#logs", "🗂️", "All", total, !active)}
       {categories.map((c) => {
         const key = c.slug ?? c.title
-        return cell(key, `/logs?category=${encodeURIComponent(key)}`, c.emoji ?? "•", c.title, c.count, active === key)
+        return cell(key, `/?category=${encodeURIComponent(key)}#logs`, c.emoji ?? "•", c.title, c.count, active === key)
       })}
     </nav>
   )

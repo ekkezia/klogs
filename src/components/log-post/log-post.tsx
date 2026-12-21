@@ -110,13 +110,13 @@ const Header: React.FC<{ log: TLog; lede: string }> = ({ log, lede }) => {
             .map((m) => {
               const { key, label, title } = m as { key: string; label: string; title: string }
               return (
-                <Link key={key} href="/logs?category=ai" title={title} className="body4 flex items-center uppercase !text-primary hover:underline" style={{ height: L(1) }}>
+                <Link key={key} href="/?category=ai#logs" title={title} className="body4 flex items-center uppercase !text-primary hover:underline" style={{ height: L(1) }}>
                   {label}
                 </Link>
               )
             })}
           {(log.categories ?? []).map((c) => (
-            <Link key={c.slug ?? c.title} href={`/logs?category=${c.slug ?? c.title}`} className="body4 flex items-center gap-1 uppercase !text-primary hover:underline" style={{ height: L(1) }}>
+            <Link key={c.slug ?? c.title} href={`/?category=${c.slug ?? c.title}#logs`} className="body4 flex items-center gap-1 uppercase !text-primary hover:underline" style={{ height: L(1) }}>
               <span className="text-[16px]">{c.emoji}</span> {c.title}
             </Link>
           ))}

@@ -7,16 +7,21 @@ export function useScrollPosition() {
   const [documentLength, setDocumentLength] = useState(0);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' }); // ensure window starts at 0
+    // Start at the top, unless we arrived on an anchor (e.g. /#logs, where /logs now redirects)
+    if (!window.location.hash) window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
 
-    window.addEventListener(
-      'scroll',
-      () => {
-        setScrollPosition(window?.scrollY);
-      },
-      { passive: true },
-    );
+    const onScroll = () => setScrollPosition(window?.scrollY);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    // The jump to an anchor can happen before this listener exists, so read the position once now
+    // (and again next frame) — otherwise the landing cubes think we're at the top and cover the logs.
+    onScroll();
+    const raf = requestAnimationFrame(onScroll);
     setDocumentLength(document.documentElement.scrollHeight);
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   return { scrollPosition, documentLength };

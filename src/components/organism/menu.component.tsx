@@ -12,7 +12,7 @@ const MENU = Object.freeze([
   },
   {
     name: "Logs",
-    url: "/logs",
+    url: "/#logs",
     symbol: "🗒️",
   },
   {

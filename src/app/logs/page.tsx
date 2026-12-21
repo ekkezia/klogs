@@ -1,62 +1,9 @@
-import React from "react"
-import LogsCategoryBar from "@/components/_ui/logs-category-bar"
-import { TLogCategory } from "@/types/log-types"
-import LinesBackground from "@/components/_ui/lines-background"
-import LogsCard from "@/components/_ui/logs-card"
-import fetchAllLogs from "@/lib/data/fetch-all-logs"
+import LogsIndex from "@/components/organism/logs-index/logs-index.component"
 
+// Not reached while next.config.mjs redirects /logs → /#logs (the logs now live under the
+// clock on the home page). Kept so removing that redirect brings the standalone page back.
 const LogsPage = async ({ searchParams }: { searchParams?: { category?: string } }) => {
-  const logs = await fetchAllLogs()
-
-  if (!logs || logs.length === 0) {
-    return (
-      <div className="relative">
-        <LinesBackground size="line1" />
-        <div className="body1 absolute h-line1 w-full text-primary sm:h-line1-sm">No logs found 😭</div>
-      </div>
-    )
-  }
-
-  // Collect every category used by at least one log (a log can have several)
-  const byKey = new Map<string, TLogCategory & { count: number }>()
-  for (const log of logs) {
-    for (const c of log.categories ?? []) {
-      const key = c.slug ?? c.title
-      const prev = byKey.get(key)
-      byKey.set(key, { ...c, count: (prev?.count ?? 0) + 1 })
-    }
-  }
-  const categories = Array.from(byKey.values()).sort(
-    (a, b) => (a.order ?? 999) - (b.order ?? 999) || a.title.localeCompare(b.title)
-  )
-  // Not a Sanity category: computed from each log's "Working with AI" diagram, so it can't go stale.
-  // One filter for both kinds; each log's header says which kind (built with AI agents / AI in the work).
-  const AI_KEY = "ai"
-  const usesAI = (l: (typeof logs)[number]) => Boolean(l.builtWithAI || l.aiInWork)
-  const aiCount = logs.filter(usesAI).length
-  if (aiCount > 0) categories.push({ title: "AI", emoji: "✦", slug: AI_KEY, order: 9999, count: aiCount } as TLogCategory & { count: number })
-  const active = searchParams?.category
-  const shown = !active
-    ? logs
-    : active === AI_KEY
-      ? logs.filter(usesAI)
-      : logs.filter((l) => (l.categories ?? []).some((c) => (c.slug ?? c.title) === active))
-
-  return (
-    <div className="relative">
-      <LinesBackground size="line1" />
-
-      {/* Category filter — one ruled row; only shows once logs have categories */}
-      {categories.length > 0 && <LogsCategoryBar categories={categories} active={active} total={logs.length} />}
-
-      {/* Gaps and padding are one line tall so cards stay on the dashed grid */}
-      <div className="relative grid grid-cols-1 gap-[36px] px-3 py-line1 sm:gap-[48px] sm:p-line1-sm md:grid-cols-2 lg:grid-cols-1">
-        {shown.map((log, idx) => (
-          <LogsCard log={log} index={logs.indexOf(log)} key={log._id ?? idx} />
-        ))}
-      </div>
-    </div>
-  )
+  return <LogsIndex category={searchParams?.category} />
 }
 
 export default LogsPage
