@@ -43,5 +43,12 @@ export const BLEED = "px-1"
 
 export { SnapBox } from "./snap-box"
 
+/** Big quote type, shared by written and spoken quotes. */
+export const QuoteText: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <p className="text-[22px] text-text-primary sm:text-[28px]" style={{ lineHeight: L(1), fontFamily: "var(--font-monoton)" }}>
+    {children}
+  </p>
+)
+
 /** The site's link style: a thin primary box that blurs on hover (same as the older log blocks). */
 export const LINK = "inline w-fit cursor-pointer border border-primary px-2 duration-1000 hover:blur-[2px]"

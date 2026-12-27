@@ -2,6 +2,7 @@ import React from "react"
 import { TAsset, TMediaItem, TMediaLayout } from "@/types/log-sections"
 import { L, Row, SnapBox } from "./grid"
 import { Carousel } from "./carousel"
+import { SpokenQuote } from "./spoken-quote"
 
 // Sanity image URL, resized for the web — GIFs are passed through untouched so they keep animating.
 export const imgSrc = (a?: TAsset | null, w = 1600) => {
@@ -31,6 +32,9 @@ export const youTubeEmbed = (url?: string) => {
   } catch {}
   return url
 }
+
+/** An uploaded sound file is shown as a quote you can play, not as a video. */
+const isAudio = (url?: string) => /\.(m4a|mp3|wav|ogg|aac)$/i.test(url ?? "")
 
 /** One media item filling its box (box height is set by the layout). */
 const MediaItem: React.FC<{ item: TMediaItem; fit?: "contain" | "cover" }> = ({ item, fit = "contain" }) => {
@@ -179,7 +183,12 @@ export const MediaBlock: React.FC<{ layout?: TMediaLayout; items: TMediaItem[]; 
   return (
     <figure>
       <div className="flex flex-col" style={{ rowGap: L(1) }}>
-      {items.map((it) => (
+      {items.map((it) =>
+        it._type === "videoFile" && isAudio(it.fileUrl) ? (
+          <div key={it._key} className="px-4">
+            <SpokenQuote src={it.fileUrl} caption={it.caption ?? ""} />
+          </div>
+        ) : (
         <div key={it._key}>
           <div className="px-4">
             <SnapBox ratio={ratioOf(it)} maxLines={MAX.full}>
@@ -188,7 +197,8 @@ export const MediaBlock: React.FC<{ layout?: TMediaLayout; items: TMediaItem[]; 
           </div>
           <Caption text={it.caption} />
         </div>
-      ))}
+        )
+      )}
       </div>
       <Caption text={caption} />
     </figure>

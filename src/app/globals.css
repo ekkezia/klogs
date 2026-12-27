@@ -195,3 +195,15 @@ html[data-logs-loading] [data-logs-grid] {
 @media (prefers-reduced-motion: reduce) {
   .pen-stroke { animation: none; }
 }
+
+/* Accent: a highlighter stroke in the secondary colour. Used by bold text in posts and by the
+   second language in a spoken quote. No padding, so lines don't shift; clone keeps wrapped lines whole. */
+.accent {
+  background-image: linear-gradient(
+    transparent 18%,
+    color-mix(in srgb, var(--secondary-default) 65%, transparent) 18% 86%,
+    transparent 86%
+  );
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

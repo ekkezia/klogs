@@ -2,7 +2,7 @@ import React from "react"
 import dynamic from "next/dynamic"
 import { PortableText, PortableTextReactComponents } from "next-sanity"
 import { TBlock, TCredit, TFact } from "@/types/log-sections"
-import { BLEED, EDGE, HL, L, LINK, Row, RuledBox, pad } from "./grid"
+import { BLEED, EDGE, HL, L, LINK, QuoteText, Row, RuledBox, pad } from "./grid"
 import { FactValue } from "./fact-value"
 import { MediaBlock, imgSrc } from "./media"
 import { CodeBlock } from "./code-block"
@@ -76,9 +76,7 @@ const Quotes: React.FC<{ quotes: { _key: string; text: string; source?: string |
   <div className="flex flex-col px-4" style={{ gap: L(1) }}>
     {quotes.map((q) => (
       <blockquote key={q._key}>
-        <p className="text-[22px] text-text-primary sm:text-[28px]" style={{ lineHeight: L(1), fontFamily: "var(--font-monoton)" }}>
-          “{q.text}”
-        </p>
+        <QuoteText>“{q.text}”</QuoteText>
         {q.source && (
           <p className="body4 uppercase tracking-wide !text-primary" style={{ lineHeight: L(1) }}>
             — {q.source}
