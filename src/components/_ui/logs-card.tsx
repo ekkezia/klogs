@@ -1,6 +1,8 @@
 import Link from "next/link"
 import React from "react"
 import { TLog } from "@/types/log-types"
+import HashTag from "./hash-tag"
+import PenCircle from "./pen-circle"
 
 // Layout rules (so everything sits on the dashed LinesBackground):
 // - Every row is a whole number of lines tall (6 for the photo, 1 + 3 + 1 for text).
@@ -43,7 +45,8 @@ const LogsCard: React.FC<{ log: TLog; index: number }> = ({ log, index }) => {
 
   return (
     <Link href={`/logs/${slug}`} className="group block">
-      <article className="lg:flex lg:items-stretch">
+      {/* Exactly 11 lines tall on phones/tablets (6 photo + 5 text), 6 on desktop, so cards never drift off the ruled lines */}
+      <article className="h-[calc(var(--h-line1)*11)] sm:h-[calc(var(--h-line1-sm)*11)] lg:flex lg:h-[calc(var(--h-line1-sm)*6)] lg:items-stretch">
         {/* Photo "pasted" on the page: the row is 6 lines tall (keeps the grid), the photo
             itself sits low and pokes ~12px over the text box, above it in z-order */}
         <div className="relative z-10 flex h-[calc(var(--h-line1)*6)] w-full shrink-0 items-end justify-center px-3 sm:h-[calc(var(--h-line1-sm)*6)] lg:w-[40%] lg:items-center lg:justify-center lg:px-4">
@@ -68,23 +71,34 @@ const LogsCard: React.FC<{ log: TLog; index: number }> = ({ log, index }) => {
         </div>
 
         {/* Text box: stays straight */}
-        <div className="-mt-px border-x border-t border-primary duration-500 lg:min-w-0 lg:flex-1 group-hover:bg-[color-mix(in_srgb,var(--secondary-default)_45%,transparent)]">
+        <div className="-mt-px border-x border-t border-primary lg:min-w-0 lg:flex-1">
           {/* Title row — 1 line */}
           <div className="flex h-line1 items-center border-b border-primary sm:h-line1-sm">
             <div className="body1 flex h-full w-line1 shrink-0 items-center justify-center border-r border-primary sm:w-line1-sm">
               {index}
             </div>
-            <p className="body1 min-w-0 flex-1 truncate px-3">{log.title}</p>
-            {year && <span className="body4 shrink-0 px-3 text-primary">{year}</span>}
-            {/* One square cell per category emoji, split by lines */}
+            {/* Hovering the card circles the title with a marker */}
+            <div className="min-w-0 flex-1 px-3">
+              <PenCircle>
+                <p className="body1 truncate">{log.title}</p>
+              </PenCircle>
+            </div>
+            {year && <span className="body4 flex h-full shrink-0 items-center border-l border-primary px-3 text-primary">{year}</span>}
+            {/* One square cell per category emoji, split by lines. Hovering the card opens all their names
+                (growing left, into the title's space); on narrower, two-column cards there's only room
+                for the one you point at. Clicking one filters the logs. */}
             {cats.map((c) => (
-              <span
+              <HashTag
                 key={c.slug ?? c.title}
-                title={c.title}
-                className="flex h-full w-line1 shrink-0 items-center justify-center border-l border-primary text-[18px] leading-none sm:w-line1-sm sm:text-[22px]"
+                label={c.title}
+                href={`/?category=${encodeURIComponent(c.slug ?? c.title)}#logs`}
+                className="group/cat flex h-full items-center border-l border-primary hover:bg-secondary"
               >
-                {c.emoji ?? "•"}
-              </span>
+                <span className="flex w-line1 shrink-0 items-center justify-center text-[18px] leading-none sm:w-line1-sm sm:text-[22px]">
+                  {c.emoji ?? "•"}
+                </span>
+                <span className="body3 hidden pr-3 [@media(hover:hover)]:group-hover/cat:inline [@media(hover:hover)]:lg:group-hover:inline">{c.title}</span>
+              </HashTag>
             ))}
           </div>
 
@@ -95,14 +109,11 @@ const LogsCard: React.FC<{ log: TLog; index: number }> = ({ log, index }) => {
             </p>
           </div>
 
-          {/* Tech row — 1 line */}
-          <div className="flex h-line1 items-center gap-2 overflow-hidden border-b border-primary px-3 sm:h-line1-sm lg:pl-8">
-            {techs.slice(0, 3).map((t) => (
-              <span key={t} className="body4 shrink-0 whitespace-nowrap border border-primary px-2 py-[2px] text-primary">
-                {t}
-              </span>
+          {/* Tech row — 1 line: every tool, scrolling sideways if they don't fit; each one searches the logs */}
+          <div className="flex h-line1 items-center gap-3 overflow-x-auto overflow-y-hidden border-b border-primary px-3 [scrollbar-width:none] sm:h-line1-sm lg:pl-8 [&::-webkit-scrollbar]:hidden">
+            {techs.map((t) => (
+              <HashTag key={t} label={t} />
             ))}
-            {techs.length > 3 && <span className="body4 shrink-0 text-primary">+{techs.length - 3}</span>}
           </div>
         </div>
       </article>

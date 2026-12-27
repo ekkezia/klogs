@@ -2,6 +2,7 @@
 
 import React, { useState } from "react"
 import { TFact } from "@/types/log-sections"
+import { LINK } from "./grid"
 
 // A fact's value. Plain facts are just text; facts with `parts` render each part in order,
 // separated by " · ", with a link and an optional hover note (tooltip) per part.
@@ -34,7 +35,7 @@ const Part: React.FC<{ text: string; url?: string | null; note?: string | null }
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="underline decoration-primary underline-offset-4 hover:bg-secondary"
+      className={LINK}
       onMouseEnter={show}
       onMouseLeave={hide}
       onFocus={show}

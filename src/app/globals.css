@@ -15,6 +15,7 @@
 
   /* Neutral Colors */
   --tertiary-default: #FAFAFA;
+  --primary-ink: color-mix(in srgb, var(--primary-default) 70%, black); /* small labels: ~7:1 on tertiary */
   
   /* Text Colors */
   --text-primary: #404040; /* Off Black */
@@ -112,7 +113,8 @@ body {
 
 /* In-page search on log posts (components/_ui/searchbar.tsx) */
 ::highlight(klogs-search) {
-  background-color: color-mix(in srgb, var(--secondary-default) 70%, transparent);
+  /* primary tint, so it can't be mistaken for an .accent (secondary) */
+  background-color: color-mix(in srgb, var(--primary-default) 22%, transparent);
 }
 ::highlight(klogs-search-current) {
   background-color: var(--primary-default);
@@ -155,4 +157,41 @@ html[data-logs-cats="right"] [data-logs-layout] {
 [data-logs-layout] > [data-logs-grid] {
   flex: 1 1 0%;
   min-width: 0;
+}
+
+/* Logs loading after a category click: ghost the list until the new one arrives */
+[data-logs-grid] {
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+html[data-logs-loading] [data-logs-grid] {
+  opacity: 0.25;
+  filter: grayscale(1);
+  pointer-events: none;
+  animation: logs-ghost 1.2s ease-in-out infinite;
+}
+@keyframes logs-ghost {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.12; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-logs-loading] [data-logs-grid] { animation: none; }
+}
+
+/* Hand-drawn marker loop around a card's title (components/_ui/pen-circle.tsx) */
+.pen-stroke {
+  fill: none;
+  stroke: var(--secondary-default);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: pen-draw 0.32s cubic-bezier(0.45, 0.1, 0.3, 1) both;
+}
+@keyframes pen-draw {
+  from { stroke-dashoffset: 1; visibility: hidden; } /* hidden: a round cap would leave a dot */
+  1% { visibility: visible; }
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pen-stroke { animation: none; }
 }

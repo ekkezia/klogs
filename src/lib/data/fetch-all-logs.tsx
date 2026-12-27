@@ -2,6 +2,7 @@ import 'server-only'
 
 import { sanityFetch } from "@/sanity/client"
 import { TLogs, sanityQueryConfig } from "@/types/log-types"
+import { sortLogs } from "./log-order"
 
 // Query Sanity directly from the server instead of calling our own /api/logs over HTTP.
 // (The HTTP hop went to API_BASE_URL, which on preview deployments points at the
@@ -13,5 +14,5 @@ export default async function fetchAllLogs() {
     throw new Error("❌lib/data/fetch-all-logs: Failed to fetch logs")
   }
 
-  return data
+  return sortLogs(data) // see log-order.ts
 }

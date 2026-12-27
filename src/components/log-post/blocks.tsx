@@ -2,7 +2,7 @@ import React from "react"
 import dynamic from "next/dynamic"
 import { PortableText, PortableTextReactComponents } from "next-sanity"
 import { TBlock, TCredit, TFact } from "@/types/log-sections"
-import { BLEED, EDGE, HL, L, Row, RuledBox, pad } from "./grid"
+import { BLEED, EDGE, HL, L, LINK, Row, RuledBox, pad } from "./grid"
 import { FactValue } from "./fact-value"
 import { MediaBlock, imgSrc } from "./media"
 import { CodeBlock } from "./code-block"
@@ -27,11 +27,14 @@ const text: Partial<PortableTextReactComponents> = {
   },
   marks: {
     link: ({ children, value }) => (
-      <a href={value?.href} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4 hover:bg-secondary">
+      <a href={value?.href} target="_blank" rel="noreferrer" className={LINK}>
         {children}↗
       </a>
     ),
     code: ({ children }) => <code className="bg-secondary px-1">{children}</code>,
+    // Accent: bold in Sanity shows as a highlighter stroke (see .accent in globals.css).
+    // Italic stays italic, for names, brands and references (SpareRoom, Facebook…).
+    strong: ({ children }) => <strong className="accent">{children}</strong>,
   },
 }
 export const TextBlock: React.FC<{ value: any[] }> = ({ value }) => (
@@ -41,18 +44,28 @@ export const TextBlock: React.FC<{ value: any[] }> = ({ value }) => (
 )
 
 // ---------- facts (label / value rows) ----------
+/** One label / value row, shared by facts and credits. Long text wraps onto more whole lines instead of being cut off. */
+const LabelRow: React.FC<{ label?: string | null; children: React.ReactNode }> = ({ label, children }) => (
+  <Row className="items-stretch gap-0" style={{ height: "auto", minHeight: L(1) }}>
+    <span
+      className={`body4 w-1/3 shrink-0 break-words px-3 uppercase tracking-wide !text-primary sm:w-1/4 ${HL}`}
+      style={{ lineHeight: L(1) }}
+    >
+      {label}
+    </span>
+    <span className="body3 min-w-0 flex-1 break-words px-3" style={{ lineHeight: L(1) }}>
+      {children}
+    </span>
+  </Row>
+)
+
 export const FactsRows: React.FC<{ items: TFact[] }> = ({ items }) => (
   <div className={BLEED}>
     <RuledBox>
       {items.map((f) => (
-        <Row key={f._key ?? f.label} className="gap-0">
-          <span className={`body4 flex h-full w-1/3 shrink-0 items-center px-3 uppercase tracking-wide !text-primary sm:w-1/4 ${HL}`}>
-            {f.label}
-          </span>
-          <span className="body3 truncate px-3">
-            <FactValue fact={f} />
-          </span>
-        </Row>
+        <LabelRow key={f._key ?? f.label} label={f.label}>
+          <FactValue fact={f} />
+        </LabelRow>
       ))}
     </RuledBox>
   </div>
@@ -233,18 +246,15 @@ export const Credits: React.FC<{ items: TCredit[] }> = ({ items }) => (
   <div className={BLEED}>
     <RuledBox>
       {items.map((c) => (
-        <Row key={c._key ?? c.name} className="gap-0">
-          <span className={`body4 flex h-full w-1/3 shrink-0 items-center px-3 uppercase tracking-wide !text-primary sm:w-1/4 ${HL}`}>
-            {c.role}
-          </span>
+        <LabelRow key={c._key ?? c.name} label={c.role}>
           {c.url ? (
-            <a href={c.url} target="_blank" rel="noreferrer" className="body3 truncate px-3 hover:bg-secondary">
+            <a href={c.url} target="_blank" rel="noreferrer" className="hover:bg-secondary">
               {c.name} ↗
             </a>
           ) : (
-            <span className="body3 truncate px-3">{c.name}</span>
+            c.name
           )}
-        </Row>
+        </LabelRow>
       ))}
     </RuledBox>
   </div>

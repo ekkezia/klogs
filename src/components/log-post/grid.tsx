@@ -22,7 +22,8 @@ export const RuledBox: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ class
 export const EDGE = "-mx-px"
 
 /** Background for highlighted lines (section headings, table labels, card/insight titles). */
-export const HL = "bg-secondary"
+// a faint tint of the primary: the secondary (yellow) is kept for accents and hover only
+export const HL = "bg-[color-mix(in_srgb,var(--primary-default)_7%,transparent)]"
 
 /** One line of vertical space. */
 export const Gap: React.FC<{ lines?: number }> = ({ lines = 1 }) => <div aria-hidden style={{ height: L(lines) }} />
@@ -41,3 +42,6 @@ export const pad = (n: number) => String(n).padStart(2, "0")
 export const BLEED = "px-1"
 
 export { SnapBox } from "./snap-box"
+
+/** The site's link style: a thin primary box that blurs on hover (same as the older log blocks). */
+export const LINK = "inline w-fit cursor-pointer border border-primary px-2 duration-1000 hover:blur-[2px]"

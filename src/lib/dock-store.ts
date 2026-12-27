@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react"
 // each one. Shared by the drawing toolbar and the logs category bar so they never share a square.
 
 export type Corner = "tl" | "tr" | "bl"
-export type DockOwner = "drawing" | "categories"
+export type DockOwner = "drawing" | "categories" | "index"
 export const CORNERS: Corner[] = ["tl", "tr", "bl"]
 
 type Docks = Partial<Record<Corner, DockOwner>>

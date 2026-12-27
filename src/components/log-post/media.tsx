@@ -9,6 +9,13 @@ export const imgSrc = (a?: TAsset | null, w = 1600) => {
   return a.url.endsWith(".gif") ? a.url : `${a.url}?w=${w}&auto=format&fit=max`
 }
 
+// "?t=117", "?t=1m57s" or "?start=117" → seconds, so a link can open at a chosen moment
+const startSeconds = (u: URL) => {
+  const t = u.searchParams.get("t") ?? u.searchParams.get("start") ?? ""
+  const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/)
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0
+}
+
 export const youTubeEmbed = (url?: string) => {
   if (!url) return ""
   try {
@@ -18,7 +25,8 @@ export const youTubeEmbed = (url?: string) => {
     if (host === "youtu.be") id = u.pathname.slice(1)
     else if (u.pathname === "/watch") id = u.searchParams.get("v") ?? ""
     else if (/^\/(shorts|embed)\//.test(u.pathname)) id = u.pathname.split("/")[2]
-    if (id) return `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1&playsinline=1`
+    const start = startSeconds(u)
+    if (id) return `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1&playsinline=1${start ? `&start=${start}` : ""}`
     if (host.includes("vimeo.com")) return `https://player.vimeo.com/video/${u.pathname.split("/").pop()}`
   } catch {}
   return url
@@ -70,8 +78,13 @@ const Caption: React.FC<{ text?: string | null; inset?: boolean }> = ({ text, in
 const H = { strip: 5 }
 const MAX = { full: 20, grid2: 16, grid3: 12 }
 
-/** Aspect ratio for an item's box: images use their real size, videos are 16:9. */
-const ratioOf = (it: TMediaItem) => (it._type === "image" && it.dims?.aspectRatio ? it.dims.aspectRatio : 16 / 9)
+/** Aspect ratio for an item's box: images use their real size, uploaded videos use their poster's, embeds are 16:9. */
+const ratioOf = (it: TMediaItem) =>
+  it._type === "image" && it.dims?.aspectRatio
+    ? it.dims.aspectRatio
+    : it._type === "videoFile" && it.poster?.dims?.aspectRatio
+      ? it.poster.dims.aspectRatio
+      : 16 / 9
 
 export const MediaBlock: React.FC<{ layout?: TMediaLayout; items: TMediaItem[]; caption?: string | null }> = ({
   layout = "full",
@@ -93,6 +106,40 @@ export const MediaBlock: React.FC<{ layout?: TMediaLayout; items: TMediaItem[]; 
               <Caption text={it.caption} inset={false} />
             </div>
           ))}
+        </div>
+        <Caption text={caption} />
+      </figure>
+    )
+  }
+
+  // Masonry: videos first at full width, then images in columns at their own aspect ratio (never cropped).
+  if (layout === "masonry") {
+    const videos = items.filter((it) => it._type !== "image")
+    const images = items.filter((it) => it._type === "image")
+    const cols = images.length >= 5 ? "columns-2 sm:columns-3" : "columns-1 sm:columns-2"
+    return (
+      <figure>
+        <div className="flex flex-col" style={{ rowGap: L(1) }}>
+          {videos.map((it) => (
+            <div key={it._key} className="px-4">
+              <SnapBox ratio={ratioOf(it)} maxLines={MAX.full}>
+                <MediaItem item={it} />
+              </SnapBox>
+              <Caption text={it.caption} inset={false} />
+            </div>
+          ))}
+          {images.length > 0 && (
+            <div className={`${cols} gap-3 px-4`}>
+              {images.map((it) => (
+                <div key={it._key} className="mb-3 break-inside-avoid">
+                  <div style={{ aspectRatio: ratioOf(it) }}>
+                    <MediaItem item={it} />
+                  </div>
+                  <Caption text={it.caption} inset={false} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         <Caption text={caption} />
       </figure>

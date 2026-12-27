@@ -71,7 +71,8 @@ export default async function LogPage({ params }: { params: { slug: string } }) 
       <div className="relative">
         <LinesBackground size="line2" />
         <div className="relative">
-          <LogTitleDynamic title={log.title} />
+          {/* a fact with 🏆 in it (e.g. Context "… 🏆 Best Creativity") marks a winning project */}
+          <LogTitleDynamic title={log.title} award={(log.facts ?? []).some((f) => String(f.value ?? "").includes("🏆"))} />
           <LogPost log={log} />
         </div>
       </div>

@@ -6,6 +6,7 @@ import { sanityFetch } from "@/sanity/client"
 // all the text inside the post's sections (captions, diagrams, code, facts…). Runs on the server, so
 // none of that text is sent to the browser. Every word of the query must appear somewhere (AND),
 // case- and accent-insensitive. Returns the matching log _ids.
+// A query starting with # ("#WebXR", "#3D Printing") is a tag: it only looks at the tech stack.
 
 const normalise = (s: string) =>
   s
@@ -28,7 +29,9 @@ const collectText = (value: unknown, out: string[]) => {
 }
 
 export default async function searchLogIds(query: string): Promise<Set<string>> {
-  const terms = normalise(query).split(/\s+/).filter(Boolean)
+  const q = normalise(query).trim()
+  const tag = q.startsWith("#") ? q.slice(1).trim() : null
+  const terms = q.split(/\s+/).filter(Boolean)
   if (!terms.length) return new Set()
 
   const docs = await sanityFetch<Record<string, unknown>[]>({
@@ -37,6 +40,11 @@ export default async function searchLogIds(query: string): Promise<Set<string>> 
 
   const ids = new Set<string>()
   for (const doc of docs ?? []) {
+    if (tag !== null) {
+      const stacks = (doc.techStacks ?? []) as { label?: string }[]
+      if (stacks.some((t) => normalise(t?.label ?? "").includes(tag))) ids.add(doc._id as string)
+      continue
+    }
     const parts: string[] = []
     collectText(doc, parts)
     const text = normalise(parts.join(" "))

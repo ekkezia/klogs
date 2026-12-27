@@ -4,7 +4,8 @@ import { useLogTitleContext } from '@/contexts/log-title-context';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
-const LogTitleDynamic: React.FC<{ title: string; }> = ({ title }) => {
+// `award`: a small 🏆 after the title for winning projects
+const LogTitleDynamic: React.FC<{ title: string; award?: boolean }> = ({ title, award }) => {
   const { setTitle, setLoading } = useLogTitleContext()
   
   const pathname = usePathname()
@@ -14,13 +15,13 @@ const LogTitleDynamic: React.FC<{ title: string; }> = ({ title }) => {
   
     setLoading(true);
     if (pathname.split("/")[2]) {
-      setTitle(`🗒️ ${title}`);
+      setTitle(`🗒️ ${title}${award ? " 🏆" : ""}`);
     } else {
       setTitle(null);
     }
     setLoading(false);
 
-  }, [pathname]);
+  }, [pathname, title, award]);
   
   
   return <></>

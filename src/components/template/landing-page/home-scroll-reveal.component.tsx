@@ -6,9 +6,12 @@ import { useEffect } from "react"
 // through the gap), and one scroll up from the top of the logs jumps back to the clock.
 // Wheel, trackpad, keyboard and touch. Touches that start on the drawing canvas are left alone,
 // so finger-drawing still works.
+// Opened from a link to the logs (/#logs, ?category=… or ?q=…): shows the clock for a moment, then
+// makes that same jump by itself.
 
 const LOCK_MS = 800 // swallow trackpad inertia while the jump animates
 const SWIPE_PX = 12
+const ARRIVE_MS = 400 // how long the clock shows before a direct link moves on to the logs
 
 const HomeScrollReveal: React.FC<{ targetId?: string }> = ({ targetId = "logs" }) => {
   useEffect(() => {
@@ -48,6 +51,14 @@ const HomeScrollReveal: React.FC<{ targetId?: string }> = ({ targetId = "logs" }
       return false // inside the logs: scroll normally
     }
 
+    const params = new URLSearchParams(window.location.search)
+    const wantsLogs = window.location.hash === `#${targetId}` || params.has("category") || params.has("q")
+    const arrive = wantsLogs
+      ? setTimeout(() => {
+          if (window.scrollY < logsTop() - 2) jump(1) // not if the browser already put us there
+        }, ARRIVE_MS)
+      : undefined
+
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaY) < 1 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return // pinch-zoom / sideways
       if (handle(e.deltaY > 0 ? 1 : -1)) e.preventDefault()
@@ -82,6 +93,7 @@ const HomeScrollReveal: React.FC<{ targetId?: string }> = ({ targetId = "logs" }
     window.addEventListener("touchstart", onTouchStart, { passive: true })
     window.addEventListener("touchmove", onTouchMove, { passive: false })
     return () => {
+      clearTimeout(arrive)
       window.removeEventListener("wheel", onWheel)
       window.removeEventListener("keydown", onKeyDown)
       window.removeEventListener("touchstart", onTouchStart)

@@ -1,10 +1,13 @@
 import React from "react"
 import Link from "next/link"
 import { TLog } from "@/types/log-types"
-import { TSection } from "@/types/log-sections"
+import { TFact, TFactPart, TSection } from "@/types/log-sections"
 import { Block, Credits, FactsRows } from "./blocks"
 import { BLEED, EDGE, Gap, L, POST_ROOT_CLASS, Row, RuledBox, pad } from "./grid"
 import { FactValue } from "./fact-value"
+import HashTag from "@/components/_ui/hash-tag"
+import { LogSectionIndex, IndexSection } from "./log-section-index"
+import { emojiFor } from "@/lib/section-emoji"
 
 // ---------- section heading ----------
 // Main section: 2-line row — the number on a small primary tab, then the title in plain
@@ -17,8 +20,9 @@ const SectionHeading: React.FC<{ n: number | null; title: string }> = ({ n, titl
         {/* min 2 lines; long titles wrap onto more 2-line rows instead of being cut off */}
         <Row lines={2} className="items-stretch gap-0" style={{ height: "auto", minHeight: L(2) }}>
           <span className="flex shrink-0 items-center justify-center self-start" style={{ width: L(2), height: L(2) }}>
+            {/* same emoji as in the section index (or its number when no emoji fits) */}
             <span className="body3 flex items-center justify-center bg-primary font-bold !text-tertiary" style={{ width: L(1.25), height: L(1.25) }}>
-              {pad(n)}
+              {emojiFor(title, n)}
             </span>
           </span>
           <h2 className="h4 flex-1 pr-4" style={{ lineHeight: L(2) }}>
@@ -35,7 +39,7 @@ const SectionHeading: React.FC<{ n: number | null; title: string }> = ({ n, titl
   )
 
 const Section: React.FC<{ section: TSection; n: number | null }> = ({ section, n }) => (
-  <section id={section._key}>
+  <section id={section._key} className="scroll-mt-[calc(var(--h-line1)*2)] sm:scroll-mt-[calc(var(--h-line1-sm)*2)]">
     {section.title && <SectionHeading n={n} title={section.title} />}
     {section.intro && (
       <p className="body2 px-4 opacity-90" style={{ marginTop: n !== null ? L(1) : 0 }}>
@@ -51,16 +55,47 @@ const Section: React.FC<{ section: TSection; n: number | null }> = ({ section, n
 )
 
 // ---------- header ----------
+// Reading order: what it is (lede) → why it matters (outcome, my role) → what to do (links)
+// → what it's tagged with (quiet labels). Body text is capped at a readable line length.
+const PRIORITY = ["outcome", "award", "my role", "role"]
+const rank = (label?: string | null) => {
+  const i = PRIORITY.indexOf((label ?? "").trim().toLowerCase())
+  return i === -1 ? PRIORITY.length : i
+}
+
+const isLinks = (f: TFact) => (f.label ?? "").trim().toLowerCase() === "links"
+
+// darker magenta for small uppercase labels (the plain primary is too light at 12px)
+const INK = "![color:var(--primary-ink)]"
+
 const Header: React.FC<{ log: TLog; lede: string }> = ({ log, lede }) => {
   const year = log.date ? new Date(log.date).getFullYear() : null
-  const facts = log.facts?.length ? log.facts : year ? [{ label: "Year", value: String(year) }] : []
-  const links = [
-    log.projectUrl && { label: "🌏 Project", href: log.projectUrl },
-    log.githubUrl && { label: "🐈 Code", href: log.githubUrl },
-  ].filter(Boolean) as { label: string; href: string }[]
+  const rawFacts = log.facts?.length ? log.facts : year ? [{ label: "Year", value: String(year) }] : []
+  // keep the authored order, but bring Outcome / My role to the front
+  const facts = rawFacts
+    // the team is listed in the credits at the end, so it doesn't need a slot up here
+    .filter((f) => !isLinks(f) && !(log.credits?.length && (f.label ?? "").trim().toLowerCase() === "team"))
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => rank(a.f.label) - rank(b.f.label) || a.i - b.i)
+    .map(({ f }) => f)
+
+  // all links share one row (same FactsRows as in the body): project, code, then any
+  // extra ones from a "Links" fact in Sanity, e.g. a presentation deck
+  const linkParts: TFactPart[] = [
+    ...(log.projectUrl ? [{ _key: "project", text: "Open project", url: log.projectUrl }] : []),
+    ...(log.githubUrl ? [{ _key: "code", text: "Code on GitHub", url: log.githubUrl }] : []),
+    ...rawFacts.filter(isLinks).flatMap((f) => f.parts ?? []),
+  ]
+  const links: TFact[] = linkParts.length ? [{ _key: "links", label: "Links", parts: linkParts }] : []
+
+  const tags = (log.categories ?? []).map((c) => ({
+    key: c.slug ?? c.title,
+    label: `${c.emoji ?? ""} ${c.title}`.trim(),
+    href: `/?category=${c.slug ?? c.title}#logs`,
+  }))
 
   return (
-    <header>
+    <header id="log-top">
       {/* the title already shows in the top bar; keep it for screen readers and SEO only */}
       <h1 className="sr-only">{log.title}</h1>
       <Gap />
@@ -71,67 +106,24 @@ const Header: React.FC<{ log: TLog; lede: string }> = ({ log, lede }) => {
         </>
       )}
 
-      {/* Facts as columns (like Year / Duration / Type) — 2 lines tall */}
-      {/* Columns size to their content on wider screens so long values (linked venues) aren't cut off */}
-      {facts.length > 0 && (
-        <div className={EDGE}>
-          <RuledBox
-            className="grid grid-cols-2 border-l border-primary sm:[grid-template-columns:var(--fact-cols)]"
-            style={{ "--fact-cols": `repeat(${facts.length}, minmax(0, auto))` } as React.CSSProperties}
-          >
-            {facts.map((f) => (
-              <div key={f._key ?? f.label} className="min-w-0 border-r border-primary" style={{ height: L(2) }}>
-                <p className="body4 truncate px-3 uppercase tracking-wide !text-primary" style={{ lineHeight: L(1) }}>
-                  {f.label}
-                </p>
-                <p className="body3 truncate px-3 font-bold" style={{ lineHeight: L(1) }}>
-                  <FactValue fact={f} />
-                </p>
-              </div>
-            ))}
-          </RuledBox>
-        </div>
-      )}
+      {/* Facts and links: label / value rows (My role first) */}
+      {facts.length + links.length > 0 && <FactsRows items={[...facts, ...links]} />}
 
-      {/* Links + categories + tech, one row each */}
-      {(links.length > 0 || (log.categories?.length ?? 0) > 0 || log.builtWithAI || log.aiInWork) && (
+      {/* Categories and tools, one line */}
+      {(tags.length > 0 || (log.techStacks?.length ?? 0) > 0) && (
         <div className="flex flex-wrap items-center gap-x-4 px-4" style={{ minHeight: L(1) }}>
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} target="_blank" className="body3 flex items-center hover:bg-secondary" style={{ height: L(1) }}>
-              {l.label} ↗
+          {tags.map((t) => (
+            <Link key={t.key} href={t.href} className={`body3 flex items-center uppercase hover:underline ${INK}`} style={{ height: L(1) }}>
+              {t.label}
             </Link>
           ))}
-          {/* How AI was involved: computed from the log's own AI section, so it can't go stale */}
-          {[
-            log.builtWithAI && { key: "agents", label: "✦ Built with AI agents", title: "AI agents helped build this (see Working with AI)" },
-            log.aiInWork && { key: "work", label: "◎ AI in the work", title: "A model runs inside the piece itself" },
-          ]
-            .filter(Boolean)
-            .map((m) => {
-              const { key, label, title } = m as { key: string; label: string; title: string }
-              return (
-                <Link key={key} href="/?category=ai#logs" title={title} className="body4 flex items-center uppercase !text-primary hover:underline" style={{ height: L(1) }}>
-                  {label}
-                </Link>
-              )
-            })}
-          {(log.categories ?? []).map((c) => (
-            <Link key={c.slug ?? c.title} href={`/?category=${c.slug ?? c.title}#logs`} className="body4 flex items-center gap-1 uppercase !text-primary hover:underline" style={{ height: L(1) }}>
-              <span className="text-[16px]">{c.emoji}</span> {c.title}
-            </Link>
-          ))}
-        </div>
-      )}
-      {log.techStacks?.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-2 px-4">
-          {log.techStacks.map((t) => (
+          {(log.techStacks ?? []).map((t) => (
             <span key={t.label} className="flex items-center" style={{ height: L(1) }}>
-              <span className="body4 border border-primary px-2 py-[2px] !text-primary">{t.label}</span>
+              <HashTag label={t.label} />
             </span>
           ))}
         </div>
       )}
-
     </header>
   )
 }
@@ -146,9 +138,17 @@ const plain = (blocks?: any[] | null) =>
 export const LogPost: React.FC<{ log: TLog }> = ({ log }) => {
   const lede = log.lede ?? plain(log.overview)
   let n = 0
+  // numbered (main) sections, same numbering as their headings
+  let m = 0
+  const index: IndexSection[] = (log.sections ?? [])
+    .filter((s) => !s.subsection && s.title)
+    .map((s) => ({ key: s._key, n: ++m, title: s.title! }))
 
   return (
-    <article className={POST_ROOT_CLASS}>
+    // Side layout: the index can sit in a column beside the post (see [data-logs-layout] in globals.css)
+    <div data-logs-layout className={`relative ${POST_ROOT_CLASS}`}>
+    <LogSectionIndex sections={index} />
+    <article data-logs-grid className={POST_ROOT_CLASS}>
       <Header log={log} lede={lede} />
       {(log.sections ?? []).map((s) => {
         // untitled sections (e.g. documentation right under the header) have no heading or number
@@ -169,6 +169,7 @@ export const LogPost: React.FC<{ log: TLog }> = ({ log }) => {
       )}
       <Gap lines={2} />
     </article>
+    </div>
   )
 }
 
