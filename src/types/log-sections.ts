@@ -102,6 +102,8 @@ export type TSection = {
   _key: string
   title: string
   subsection?: boolean | null
+  /** subsections only: show just the title row until it's clicked */
+  collapsed?: boolean | null
   intro?: string | null
   blocks?: TBlock[] | null
 }

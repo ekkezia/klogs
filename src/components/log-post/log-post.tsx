@@ -3,17 +3,21 @@ import Link from "next/link"
 import { TLog } from "@/types/log-types"
 import { TFact, TFactPart, TSection } from "@/types/log-sections"
 import { Block, Credits, FactsRows } from "./blocks"
-import { BLEED, EDGE, Gap, L, POST_ROOT_CLASS, Row, RuledBox, pad } from "./grid"
+import { BLEED, EDGE, Gap, HL_SOLID, L, POST_ROOT_CLASS, Row, RuledBox, pad } from "./grid"
 import { FactValue } from "./fact-value"
+import { FoldAll } from "./fold-all"
 import HashTag from "@/components/_ui/hash-tag"
 import { LogSectionIndex, IndexSection } from "./log-section-index"
 import { emojiFor } from "@/lib/section-emoji"
+
+// darker magenta for small labels (the plain primary is too light at 12px)
+const INK = "![color:var(--primary-ink)]"
 
 // ---------- section heading ----------
 // Main section: 2-line row — the number on a small primary tab, then the title in plain
 // text (no filled band, so long logs don't turn into stripes of colour).
 // Subsection: 1-line bold row.
-const SectionHeading: React.FC<{ n: number | null; title: string }> = ({ n, title }) =>
+const SectionHeading: React.FC<{ n: number | null; title: string; action?: React.ReactNode }> = ({ n, title, action }) =>
   n !== null ? (
     <div>
       <RuledBox>
@@ -28,6 +32,7 @@ const SectionHeading: React.FC<{ n: number | null; title: string }> = ({ n, titl
           <h2 className="h4 flex-1 pr-4" style={{ lineHeight: L(2) }}>
             {title}
           </h2>
+          {action}
         </Row>
       </RuledBox>
     </div>
@@ -38,11 +43,45 @@ const SectionHeading: React.FC<{ n: number | null; title: string }> = ({ n, titl
     </h3>
   )
 
-const Section: React.FC<{ section: TSection; n: number | null }> = ({ section, n }) => (
-  <section id={section._key} className="scroll-mt-[calc(var(--h-line1)*2)] sm:scroll-mt-[calc(var(--h-line1-sm)*2)]">
-    {section.title && <SectionHeading n={n} title={section.title} />}
+// ---------- subsection that starts closed ----------
+const isFolded = (s?: TSection) => !!(s?.subsection && s.collapsed && s.title)
+
+/** "4 photos, 1 video": what's inside a closed row, so people can tell if it's worth opening */
+const mediaCount = (section: TSection) => {
+  const items = (section.blocks ?? []).flatMap((b) => (b._type === "mediaBlock" ? b.items ?? [] : []))
+  const photos = items.filter((it) => it._type === "image").length
+  const videos = items.length - photos
+  const count = (k: number, word: string) => (k ? `${k} ${word}${k > 1 ? "s" : ""}` : "")
+  return [count(photos, "photo"), count(videos, "video")].filter(Boolean).join(", ")
+}
+
+// A native <details>: works with the keyboard and without JavaScript.
+const FoldedSection: React.FC<{ section: TSection; group?: string }> = ({ section, group }) => (
+  <details id={section._key} data-fold={group} className="group scroll-mt-[calc(var(--h-line1)*2)] sm:scroll-mt-[calc(var(--h-line1-sm)*2)]">
+    <summary
+      className={`flex cursor-pointer list-none items-center border-b border-tertiary px-4 hover:bg-secondary [&::-webkit-details-marker]:hidden ${HL_SOLID}`}
+      style={{ height: L(2) }}
+    >
+      <h3 className="body2 min-w-0 flex-1 truncate font-bold">
+        <span className="mr-2 !text-primary">↳</span>
+        {section.title}
+      </h3>
+      <span className={`body4 ml-4 shrink-0 ${INK}`}>{mediaCount(section)}</span>
+      <span aria-hidden className={`body2 w-7 shrink-0 text-right ${INK}`}>
+        <span className="group-open:hidden">+</span>
+        <span className="hidden group-open:inline">−</span>
+      </span>
+    </summary>
+    <div style={{ paddingBottom: L(1) }}>
+      <SectionBody section={section} introGap={1} />
+    </div>
+  </details>
+)
+
+const SectionBody: React.FC<{ section: TSection; introGap: number }> = ({ section, introGap }) => (
+  <>
     {section.intro && (
-      <p className="body2 px-4 opacity-90" style={{ marginTop: n !== null ? L(1) : 0 }}>
+      <p className="body2 px-4 opacity-90" style={{ marginTop: L(introGap) }}>
         {section.intro}
       </p>
     )}
@@ -51,6 +90,13 @@ const Section: React.FC<{ section: TSection; n: number | null }> = ({ section, n
         <Block block={b} />
       </div>
     ))}
+  </>
+)
+
+const Section: React.FC<{ section: TSection; n: number | null; action?: React.ReactNode }> = ({ section, n, action }) => (
+  <section id={section._key} className="scroll-mt-[calc(var(--h-line1)*2)] sm:scroll-mt-[calc(var(--h-line1-sm)*2)]">
+    {section.title && <SectionHeading n={n} title={section.title} action={action} />}
+    <SectionBody section={section} introGap={n !== null ? 1 : 0} />
   </section>
 )
 
@@ -64,9 +110,6 @@ const rank = (label?: string | null) => {
 }
 
 const isLinks = (f: TFact) => (f.label ?? "").trim().toLowerCase() === "links"
-
-// darker magenta for small uppercase labels (the plain primary is too light at 12px)
-const INK = "![color:var(--primary-ink)]"
 
 const Header: React.FC<{ log: TLog; lede: string }> = ({ log, lede }) => {
   const year = log.date ? new Date(log.date).getFullYear() : null
@@ -137,10 +180,17 @@ const plain = (blocks?: any[] | null) =>
 
 export const LogPost: React.FC<{ log: TLog }> = ({ log }) => {
   const lede = log.lede ?? plain(log.overview)
+  const sections = log.sections ?? []
   let n = 0
+  let mainKey: string | undefined // the main section the current subsections belong to
+  // how many of a main section's own subsections start closed
+  const foldsUnder = (i: number) => {
+    const next = sections.findIndex((s, k) => k > i && !s.subsection)
+    return sections.slice(i + 1, next === -1 ? undefined : next).filter(isFolded).length
+  }
   // numbered (main) sections, same numbering as their headings
   let m = 0
-  const index: IndexSection[] = (log.sections ?? [])
+  const index: IndexSection[] = sections
     .filter((s) => !s.subsection && s.title)
     .map((s) => ({ key: s._key, n: ++m, title: s.title! }))
 
@@ -150,12 +200,21 @@ export const LogPost: React.FC<{ log: TLog }> = ({ log }) => {
     <LogSectionIndex sections={index} />
     <article data-logs-grid className={POST_ROOT_CLASS}>
       <Header log={log} lede={lede} />
-      {(log.sections ?? []).map((s) => {
+      {sections.map((s, i) => {
+        if (isFolded(s)) {
+          // closed rows stack directly under each other
+          return (
+            <div key={s._key} style={{ marginTop: isFolded(sections[i - 1]) ? 0 : L(1) }}>
+              <FoldedSection section={s} group={mainKey} />
+            </div>
+          )
+        }
         // untitled sections (e.g. documentation right under the header) have no heading or number
         const num = s.subsection || !s.title ? null : ++n
+        if (num !== null) mainKey = s._key
         return (
-          <div key={s._key} style={{ marginTop: L(s.subsection || !s.title ? 1 : 2) }}>
-            <Section section={s} n={num} />
+          <div key={s._key} style={{ marginTop: L(num === null ? 1 : 2) }}>
+            <Section section={s} n={num} action={num !== null && foldsUnder(i) > 1 ? <FoldAll group={s._key} title={s.title} /> : null} />
           </div>
         )
       })}

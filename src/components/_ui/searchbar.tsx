@@ -43,7 +43,8 @@ const findRanges = (query: string): Range[] => {
       const r = document.createRange()
       r.setStart(node, i)
       r.setEnd(node, i + q.length)
-      if (r.getClientRects().length) ranges.push(r) // skip text that isn't rendered
+      // skip text that isn't rendered, except inside a closed row: showMatch opens it
+      if (r.getClientRects().length || node.parentElement?.closest("details:not([open])")) ranges.push(r)
     }
   }
   return ranges
@@ -125,6 +126,9 @@ const Searchbar: React.FC<{ className?: string; style?: any }> = ({ className, s
     const i = (at + list.length) % list.length
     const H = HighlightCtor()
     if (H) highlights()?.set(HL_CURRENT, new H(list[i]))
+    // the match may be inside a closed row (see FoldedSection in log-post.tsx)
+    const row = list[i].startContainer.parentElement?.closest("details")
+    if (row && !row.open && !list[i].startContainer.parentElement?.closest("summary")) row.open = true
     const rect = list[i].getBoundingClientRect()
     window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight / 3, behavior: "smooth" })
     setFound({ at: i, total: list.length })

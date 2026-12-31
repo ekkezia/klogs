@@ -25,6 +25,9 @@ export const EDGE = "-mx-px"
 // a faint tint of the primary: the secondary (yellow) is kept for accents and hover only
 export const HL = "bg-[color-mix(in_srgb,var(--primary-default)_7%,transparent)]"
 
+/** The same tint, but solid: for rows two lines tall, so no ruled line runs through their text. */
+export const HL_SOLID = "bg-[color-mix(in_srgb,var(--primary-default)_7%,var(--tertiary-default))]"
+
 /** One line of vertical space. */
 export const Gap: React.FC<{ lines?: number }> = ({ lines = 1 }) => <div aria-hidden style={{ height: L(lines) }} />
 

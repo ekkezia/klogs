@@ -65,9 +65,10 @@ const StepCell: React.FC<{ step: TFlowStep; i: number; last: boolean; arrow: boo
         .reduce<React.ReactNode[]>((acc, el, k) => (k ? [...acc, <span key={`d${k}`} className="body4 !text-primary">·</span>, el] : [el]), [])}
     </Row>
     )}
-    {/* arrow on the boundary, level with the label */}
+    {/* arrow on the boundary, level with the label. Its background only interrupts the vertical
+        border; it stays shorter than the row so it never covers the ruled lines */}
     {arrow && !last && (
-      <span aria-hidden className="body3 absolute right-0 z-10 flex translate-x-1/2 items-center bg-tertiary px-[2px] font-bold !text-primary" style={{ top: L(1), height: L(1) }}>
+      <span aria-hidden className="body3 absolute right-0 z-10 flex translate-x-1/2 items-center bg-tertiary px-[2px] font-bold leading-none !text-primary" style={{ top: L(1.25), height: L(0.5) }}>
         →
       </span>
     )}
